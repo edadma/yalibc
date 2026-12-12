@@ -1,0 +1,37 @@
+# Changelog
+
+## 0.1.0 — 2026-12-12
+
+The first release.
+
+### What it is
+
+yalibc is a C library written from the standards, for small and unusual targets as well as
+ordinary ones. It assumes one process and one thread, and it needs no operating system: a target
+supplies a handful of system stubs, a values file for the header templates, and `setjmp`/`longjmp`,
+from its own repository (README § Porting).
+
+- **C17**: the whole library, with every optional part: `complex.h`, `stdatomic.h`, `threads.h`,
+  `tgmath.h`, `uchar.h`, `fenv.h`, `stdalign.h`, `stdnoreturn.h`.
+- **POSIX.1-2024**: every header, and every function in the standard's index except the three
+  typed-memory functions (`posix_mem_offset`, `posix_typed_mem_get_info`, `posix_typed_mem_open`).
+  Where a target has nothing beneath a function, it fails with an error number from that
+  function's own POSIX error list.
+- **Timers**: `timer_create` and its family work, on the same mechanism as `alarm`, with
+  `TIMER_MAX` 32.
+- **Tests**: 973 test programs, run from this repository with `sysl run tests/run.sysl`.
+
+### Known limits
+
+- **Tested on one machine shape only**: arm64 macOS with clang (32-bit `int`, 64-bit `long` and
+  pointers, little-endian). Expected outputs for a 16-bit `int` and a 32-bit `double` are in the
+  repository, but nothing in it runs them yet.
+- **No big-endian targets**: about 40 math files read a float's bytes in little-endian order.
+- **The "C" locale only**: there are no Unicode width or case tables, so `wcwidth` of an emoji is
+  -1 and letters outside ASCII have no case mapping.
+- **`long double` wider than `double`** is not converted by `printf` or `scanf`.
+- **`fcntl`'s `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`** fail with `EINVAL`.
+- **Terminal calls** fail with `ENOTTY` on every descriptor.
+- **`fenv.h`** is minimal (README § fenv.h).
+- **No real threads**: `threads.h` and `pthread.h` run on the one thread; starting another
+  fails (`pthread_create` with `EAGAIN`), and timers cannot notify by thread (`SIGEV_THREAD`).
