@@ -7,7 +7,7 @@
 // pattern character matches nothing, and the directory that could not be read is GLOB_ABORTED, 2,
 // under GLOB_ERR. nftw visits a file (FTW_F, 0, with the offset of its name and level 0) and reports a
 // directory FTW_DNR, 2, once, with or without FTW_DEPTH, its status saying only that it is one; a
-// missing path is -1 with ENOENT, 2, and FTW_CHDIR -1 with getcwd's ENOSYS, 38. Each glob line: the
+// missing path is -1 with ENOENT, 2, and FTW_CHDIR -1 with getcwd's EACCES, 13. Each glob line: the
 // answer, the count, the names. Each nftw line: the path, the type, base, level, whether the status
 // is a directory's; then the answer, and errno where it is -1.
 #include <dirent.h>

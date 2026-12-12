@@ -1,5 +1,5 @@
 // ndbm.h (POSIX.1-2024 dbm_open and the eight functions over a DBM; README.md § Databases and
-// loading), with no port keeping database files. dbm_open answers a null pointer with ENOSYS for a
+// loading), with no port keeping database files. dbm_open answers a null pointer with ENOENT for a
 // file to read, one to create, an empty name, and flags of 0; errno is set afresh each time. The
 // other eight are called with the null DBM that is all dbm_open gives: dbm_error and dbm_clearerr
 // answer 0, dbm_store (inserting and replacing) and dbm_delete -1, dbm_fetch, dbm_firstkey and
@@ -13,7 +13,7 @@ static void open_(const char *file, int flags, mode_t mode) {
     DBM *db;
     errno = 0;
     db = dbm_open(file, flags, mode);
-    printf("open %d %d\n", db == NULL, errno == ENOSYS);
+    printf("open %d %d\n", db == NULL, errno == ENOENT);
 }
 static void d(const char *what, datum v) {
     printf("%s %d %u %d\n", what, v.dptr == NULL, (unsigned)v.dsize, errno);

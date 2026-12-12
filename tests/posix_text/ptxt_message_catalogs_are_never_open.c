@@ -1,4 +1,4 @@
-// There are no message catalogs: `catopen` answers (nl_catd)-1 with ENOSYS (38) for either oflag,
+// There are no message catalogs: `catopen` answers (nl_catd)-1 with ENOENT (2) for either oflag,
 // `catgets` answers the default string it was given with EBADF (9) whatever the descriptor, and
 // `catclose` answers -1 with EBADF (POSIX.1-2024 catopen, catgets, catclose).
 #include "test.h"

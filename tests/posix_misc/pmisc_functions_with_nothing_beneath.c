@@ -1,7 +1,7 @@
 // The functions no port's stub serves, each with the return value and errno POSIX.1-2024 gives it:
 // getentropy -1 ENOSYS with the buffer untouched, for 0 bytes and GETENTROPY_MAX too, and EINVAL
 // past GETENTROPY_MAX; crypt a null pointer with ENOSYS; encrypt and setkey errno ENOSYS, the block
-// as it was; posix_openpt -1 ENOSYS; grantpt and unlockpt -1, EINVAL (22) for an open descriptor,
+// as it was; posix_openpt -1 EAGAIN (11); grantpt and unlockpt -1, EINVAL (22) for an open descriptor,
 // none being a pseudo-terminal's, and EBADF (9) for one that is not open (-1, 99); ptsname a null
 // pointer, ENOTTY (25) for an open descriptor and EBADF otherwise; ptsname_r returns EBADF for a
 // descriptor not open whatever the name, then EINVAL for a null name, then ENOTTY, errno and the

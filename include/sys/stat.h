@@ -3,7 +3,7 @@
    values and their tests, and the permission bits, spelled as fcntl.h spells them so the two headers
    can be included together. time.h comes with it, for struct timespec and time_t, as POSIX allows.
    chmod, fchmod, mkdir, mkfifo, mknod, futimens, utimensat and their *at forms are declared and fail
-   with ENOSYS, no stub serving them; fstatat is stat or lstat by a directory descriptor. */
+   with EROFS, no stub serving them; fstatat is stat or lstat by a directory descriptor. */
 #ifndef _SYS_STAT_H
 #define _SYS_STAT_H
 
@@ -133,7 +133,7 @@ int stat(const char *restrict path, struct stat *restrict buf);
 int lstat(const char *restrict path, struct stat *restrict buf);
 
 /* fstatat is stat or lstat by a directory descriptor. The rest change a mode, make a directory, a FIFO
-   or a special file, or set a file's times: no stub does, and each answers -1 with errno ENOSYS until
+   or a special file, or set a file's times: no stub does, and each answers -1 with errno EROFS until
    a port supplies its own. */
 int fstatat(int fd, const char *restrict path, struct stat *restrict buf, int flag);
 int chmod(const char *path, mode_t mode);

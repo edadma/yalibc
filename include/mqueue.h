@@ -1,6 +1,6 @@
 /* POSIX.1-2024's mqueue.h (README.md § Porting): message queues, an
    option yalibc does not support (_POSIX_MESSAGE_PASSING is 0). No queue can be opened — mq_open
-   answers (mqd_t)-1 with errno ENOSYS — so no mqd_t is a queue's descriptor and no name a queue's:
+   answers (mqd_t)-1 with errno ENOSPC for O_CREAT and ENOENT without — so no mqd_t is a queue's descriptor and no name a queue's:
    the functions taking a descriptor answer -1 with EBADF, and mq_unlink -1 with ENOENT. fcntl.h comes
    with it for the O_ flags, and signal.h and time.h for struct sigevent and struct timespec, as
    POSIX allows. */

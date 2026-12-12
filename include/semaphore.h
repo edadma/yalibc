@@ -1,7 +1,7 @@
 /* Semaphores (POSIX.1-2024 <semaphore.h>). A semaphore is its value, at most SEM_VALUE_MAX. yalibc
    runs one thread, so no other can post a semaphore whose value is 0: sem_wait on one answers EDEADLK
    rather than wait for ever, and a timed wait runs to its time and answers ETIMEDOUT. There is no
-   name space for named semaphores: sem_open and sem_unlink answer ENOSYS. The functions set errno. */
+   name space for named semaphores: sem_open answers ENOSPC for O_CREAT and ENOENT without, sem_unlink ENOENT. The functions set errno. */
 #ifndef _SEMAPHORE_H
 #define _SEMAPHORE_H
 
