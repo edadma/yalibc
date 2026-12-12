@@ -3,7 +3,8 @@
    second (POSIX.1-2024). The process's time in the program is CLOCK_PROCESS_CPUTIME_ID's reading;
    nothing runs in a system for it and it has no children, so the other three are 0. The moment is
    the reset the process began at, so the answer is the same count, wrapping with clock_t. Where the
-   target counts no cycles the four are 0 and the answer is (clock_t)-1 with ENOSYS. */
+   target counts no cycles the four are 0 and the answer is (clock_t)-1 with EOVERFLOW, the one listed
+   error: no count can be represented. */
 #include <sys/times.h>
 #include <errno.h>
 #include "__time.h"
@@ -21,7 +22,7 @@ clock_t times(struct tms *buffer)
     buffer->tms_cutime = 0;
     buffer->tms_cstime = 0;
     if (bad) {
-        errno = ENOSYS;
+        errno = EOVERFLOW;
         return (clock_t)-1;
     }
     return ticks;

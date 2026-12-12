@@ -1,6 +1,6 @@
 // No resource is limited: getrlimit stores RLIM_INFINITY twice for each of the seven and is EINVAL
 // (22) for any other, storing nothing; setrlimit to no limit is 0, a soft limit above the hard one
-// or an unknown resource EINVAL, and any lower limit ENOSYS (38), the limits staying as they were.
+// or an unknown resource EINVAL, and any lower limit EINVAL (a usage that cannot be shown to fit), the limits staying as they were.
 // getrusage's time in the program is the processor time's microseconds, between two readings of
 // CLOCK_PROCESS_CPUTIME_ID; its system time, and all of the children's, are 0; another who is
 // EINVAL, storing nothing. times answers the same time in 100ths of a second — a tenth of clock()'s

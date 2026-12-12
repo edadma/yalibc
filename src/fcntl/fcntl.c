@@ -9,10 +9,10 @@
    F_GETOWN_EX               0, the owner written as process 0
    F_SETOWN, F_SETOWN_EX     -1, EINVAL: no process or group can be named as the owner
    F_DUPFD, F_DUPFD_CLOEXEC,
-   F_DUPFD_CLOFORK, F_GETFD,
-   F_SETFD, F_GETFL, F_SETFL -1, ENOSYS: the system keeps no descriptor flags, does not tell how a
-                             file was opened and cannot duplicate a descriptor
-   any other                 -1, EINVAL */
+   F_DUPFD_CLOFORK           -1, EMFILE: the system cannot duplicate a descriptor, none is free
+   any other, F_GETFD,
+   F_SETFD, F_GETFL, F_SETFL -1, EINVAL: the system keeps no descriptor flags and does not tell how a
+                             file was opened, so these are not commands it has (listed: invalid cmd) */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -50,11 +50,7 @@ int fcntl(int fd, int cmd, ...)
     case F_DUPFD:
     case F_DUPFD_CLOEXEC:
     case F_DUPFD_CLOFORK:
-    case F_GETFD:
-    case F_SETFD:
-    case F_GETFL:
-    case F_SETFL:
-        errno = ENOSYS;
+        errno = EMFILE;
         return -1;
     }
     errno = EINVAL;

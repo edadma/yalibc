@@ -1,7 +1,7 @@
 // utmpx.h (POSIX.1-2024 getutxent, getutxid, getutxline, pututxline, setutxent, endutxent;
 // README.md § Databases and loading), over a user accounting database of no entry. The three
 // readers answer a null pointer with errno as it was (7) — before setutxent, after it, after
-// endutxent, and for an id of each kind of type; pututxline answers a null pointer with ENOSYS, set
+// endutxent, and for an id of each kind of type; pututxline answers a null pointer with EPERM, set
 // afresh, and leaves its entry as given. Then struct utmpx's members as POSIX names them: the three
 // arrays of char, ut_pid a pid_t, ut_type a short, ut_tv a struct timeval of a time_t and a
 // suseconds_t; and the eight types of entry, all different, EMPTY 0.
@@ -39,10 +39,10 @@ int main(void) {
     *type = USER_PROCESS;
     errno = 0;
     i = pututxline(&u) == NULL;
-    printf("put %d %d\n", i, errno == ENOSYS);
+    printf("put %d %d\n", i, errno == EPERM);
     errno = 0;
     i = pututxline(&u) == NULL;
-    printf("put-again %d %d\n", i, errno == ENOSYS);
+    printf("put-again %d %d\n", i, errno == EPERM);
     readers("after-put");
     printf("entry %s %s %s %d %d %d %ld\n", u.ut_user, u.ut_id, u.ut_line, (int)u.ut_pid, u.ut_type == USER_PROCESS,
            (int)u.ut_tv.tv_sec, (long)u.ut_tv.tv_usec);

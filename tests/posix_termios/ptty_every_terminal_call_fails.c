@@ -1,6 +1,7 @@
 // No system stub reaches a terminal's modes, queues, size, name or process group, so each call
-// fails, and says why: on a terminal (stdin here) ENOSYS, or EINVAL for an action that is none, and
-// ENOTTY from the calls that ask for the controlling terminal, the process having none; on a file
+// fails, and says why: on a terminal (stdin here) ENOTTY, no terminal being one the system can drive
+// (an error every termios page lists), or EINVAL for an action that is none, and ENOTTY from the
+// calls that ask for the controlling terminal, the process having none; on a file
 // ENOTTY; on a descriptor that is not open EBADF. ttyname_r answers the error and leaves errno and
 // its buffer alone; nothing is written through a pointer. ctermid's path is the empty string.
 #include "test.h"

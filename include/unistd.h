@@ -369,7 +369,7 @@ int pause(void);
 /* The process and who it is (README.md § Porting). There is one process, 1, with no
    parent, the leader of its group and session, of user and group 0 without privileges, with no
    supplementary groups, no controlling terminal and no other program to run: fork and _Fork fail
-   with EAGAIN, the exec functions with ENOSYS, setsid and setpgid with EPERM; the get functions answer
+   with EAGAIN, the exec functions with ENOENT, EACCES or ENOEXEC, setsid and setpgid with EPERM; the get functions answer
    what is so; a function setting an id succeeds where it changes nothing and fails where it would. nice keeps the
    nice value sys/resource.h's getpriority and setpriority share. */
 pid_t fork(void);
@@ -429,7 +429,8 @@ extern char **environ;
 
 /* Paths (README.md § Porting). access, readlink, unlinkat and their *at forms answer over the port's
    stubs; the working directory, links, directories and ownership have no stub, and each of those
-   answers -1 (getcwd a null pointer) with errno ENOSYS until a port supplies its own. */
+   answers -1 (getcwd a null pointer) with a listed errno (EROFS for what would write, ENOENT for chdir,
+   ENOTDIR for fchdir, EACCES for getcwd) until a port supplies its own. */
 int access(const char *path, int amode);
 int faccessat(int fd, const char *path, int amode, int flag);
 int chdir(const char *path);

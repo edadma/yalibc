@@ -18,7 +18,7 @@ addresses and ports, the databases are empty and there is no interface), `libgen
 its locale objects (`locale_t`, `newlocale` and the functions ending `_l`, `langinfo.h`; § Locale objects),
 and `signal.h`'s signals within the one process (`sigaction`, the mask and the pending set, `kill`, `sigqueue`, the waits, `alarm` and `pause`, `sig2str` and `str2sig`, `psiginfo`, `sigsetjmp`; § Porting),
 the one process as POSIX sees it (`unistd.h`'s `fork`, `_Fork` and exec functions, which fail, the process, user and group ids, `getgroups`, `getlogin`, `gethostname`, `gethostid` and `nice`, `sys/wait.h`, `sys/resource.h`, `sys/times.h`, `sys/utsname.h`, and `stdio.h`'s `popen` and `pclose`; § Porting's families),
-`spawn.h` (its attributes and file actions objects, real; `posix_spawn` and `posix_spawnp` answer EAGAIN, no second process existing; § Porting), `swab`, the functions with nothing beneath them, which fail as POSIX says (`getentropy`, `crypt`, `encrypt`, `setkey`: ENOSYS; `posix_openpt`: ENOSYS, `grantpt`, `unlockpt`: EINVAL, `ptsname`, `ptsname_r`: ENOTTY, each of the four EBADF for a descriptor that is not open),
+`spawn.h` (its attributes and file actions objects, real; `posix_spawn` and `posix_spawnp` answer EAGAIN, no second process existing; § Porting), `swab`, the functions with nothing beneath them, which fail as POSIX says (`getentropy`, `crypt`, `encrypt`, `setkey`: ENOSYS; `posix_openpt`: EAGAIN, `grantpt`, `unlockpt`: EINVAL, `ptsname`, `ptsname_r`: ENOTTY, each of the four EBADF for a descriptor that is not open),
 `pthread.h`'s threads, cancellation, `pthread_once`, thread-specific data, thread attributes, mutexes, condition variables, read-write locks, barriers and spin locks over the one thread (`pthread_create` answers EAGAIN; relocking a held mutex that is not recursive answers EDEADLK and a timed lock of one ETIMEDOUT, never an endless wait, and so do a read-write lock or a spin lock the thread holds, `pthread_cond_wait` (EDEADLK) and its timed forms (ETIMEDOUT) and a barrier for more than one thread (EDEADLK; one for one thread lets it through as the serial thread); the thread runs under `SCHED_OTHER` at priority 0 and its processor-time clock is the process's; `pthread_atfork` keeps no handler, `fork` making no process — a port with processes replaces it together with `fork`; error numbers are returned and `errno` left alone; `tests/posix_pthread/`),
 `semaphore.h` (an unnamed semaphore is its value: `sem_wait` at 0 answers EDEADLK and a timed wait ETIMEDOUT; named ones have no name space, § Porting; `tests/posix_semaphore/`) and `sched.h` (the one process under `SCHED_OTHER` at priority 0, which no call changes: `SCHED_FIFO` and `SCHED_RR` are EPERM; `tests/posix_sched/`), both setting `errno` —
 and the POSIX functions over a port's system stubs: `unistd.h`'s `read`, `write`, `close`, `lseek`,
@@ -27,7 +27,7 @@ and the POSIX functions over a port's system stubs: `unistd.h`'s `read`, `write`
 `nanosleep`, C17's `timespec_get`), `sys/stat.h`'s `fstat`, `stat` and `lstat`, the paths and
 file status of `unistd.h`, `sys/stat.h`, `sys/statvfs.h`, `sys/time.h`, `stdio.h` and `stdlib.h`
 (`access`, `readlink`, `realpath`, `mkstemp`, the `*at` forms; the working directory, links,
-ownership, modes, directories and file times, which fail with ENOSYS until a port serves them;
+ownership, modes, directories and file times, which fail with an error their POSIX.1-2024 pages list (§ Porting, paths) until a port serves them;
 § Porting), and the rest of the
 descriptor functions (`dup`, `pipe`, `fcntl`, `openat`, `pread`, `readv` of `sys/uio.h`, `fsync`,
 `lockf`, `umask`, `dprintf` and the others; § Porting), and memory, interprocess communication and asynchronous I/O as one process has them (`sys/mman.h`, the XSI `sys/ipc.h`, `sys/shm.h`, `sys/sem.h` and `sys/msg.h`, `mqueue.h`, `aio.h`, `devctl.h`; § Porting) — written as a portable core over a port, which each consumer keeps in its own repository (§ Porting).
@@ -254,8 +254,8 @@ user and no database files gives.
 | header | the core's functions |
 | --- | --- |
 | `dlfcn.h` | `dlopen` of a null file answers the running image's handle, the one there is, at any mode; of any file a null pointer (not found). `dlsym` answers a null pointer — the image keeps no symbol table — and `dlclose` 0 for the image's handle, which stays good, and -1 for any other. Each failure leaves `dlerror` a message (`object not found`, `symbol not found`, `invalid handle`), which it gives once and then a null pointer. `dladdr` answers 0 and leaves its `Dl_info_t` alone. `RTLD_LAZY` 1, `RTLD_NOW` 2, `RTLD_GLOBAL` 0x100, `RTLD_LOCAL` 0 |
-| `ndbm.h` | `dbm_open` answers a null pointer with `ENOSYS`, so no `DBM` exists; `dbm_error` and `dbm_clearerr` answer 0, `dbm_store` and `dbm_delete` -1, `dbm_fetch`, `dbm_firstkey` and `dbm_nextkey` a `datum` of a null `dptr` and a `dsize` of 0, and `dbm_close` does nothing, `errno` left alone. `DBM` is an incomplete structure, a port's to define |
-| `utmpx.h` | the database has no entry: `getutxent`, `getutxid` and `getutxline` answer a null pointer with `errno` as it was, `setutxent` and `endutxent` do nothing, `pututxline` answers a null pointer with `ENOSYS`. `struct utmpx` has `ut_user[32]`, `ut_id[4]`, `ut_line[32]`, `ut_pid`, `ut_type` and `ut_tv`, a `struct timeval` (defined here under the guard `__YALIBC_TIMEVAL`); the types of entry have Linux's values |
+| `ndbm.h` | `dbm_open` (whose page defines no errors) answers a null pointer with `ENOENT`, so no `DBM` exists; `dbm_error` and `dbm_clearerr` answer 0, `dbm_store` and `dbm_delete` -1, `dbm_fetch`, `dbm_firstkey` and `dbm_nextkey` a `datum` of a null `dptr` and a `dsize` of 0, and `dbm_close` does nothing, `errno` left alone. `DBM` is an incomplete structure, a port's to define |
+| `utmpx.h` | the database has no entry: `getutxent`, `getutxid` and `getutxline` answer a null pointer with `errno` as it was, `setutxent` and `endutxent` do nothing, `pututxline` answers a null pointer with `EPERM`, the one error it lists. `struct utmpx` has `ut_user[32]`, `ut_id[4]`, `ut_line[32]`, `ut_pid`, `ut_type` and `ut_tv`, a `struct timeval` (defined here under the guard `__YALIBC_TIMEVAL`); the types of entry have Linux's values |
 | `pwd.h`, `grp.h` | the user and group databases are empty: `getpwnam`, `getpwuid`, `getgrnam`, `getgrgid`, `getpwent` and `getgrent` answer a null pointer with `errno` as it was; the four `_r` forms answer 0 with `*result` null, whatever the buffer's size; `setpwent`, `endpwent`, `setgrent` and `endgrent` do nothing |
 
 A port replaces a header's functions together (§ Porting).
@@ -311,9 +311,9 @@ mask of blocked signals left alone.
 - `cfgetispeed`, `cfgetospeed`, `cfsetispeed` and `cfsetospeed` read and write a `struct termios`
   and work; a speed that is none of `B0` to `B38400` is EINVAL.
 - `tcgetattr`, `tcsetattr`, `tcdrain`, `tcflow`, `tcflush`, `tcsendbreak`, `tcgetwinsize`,
-  `tcsetwinsize`, `ttyname` and `ttyname_r` fail each time: EBADF for an fd that is not open, ENOTTY
-  for one that is no terminal, and for a terminal EINVAL where an action or selector is none of the
-  header's, else ENOSYS.
+  `tcsetwinsize`, `ttyname` and `ttyname_r` fail each time: EBADF for an fd that is not open, EINVAL
+  for a terminal where an action or selector is none of the header's, else ENOTTY, a terminal
+  included, no terminal being one the system can drive (ENOTTY is on every one of these pages).
 - The process has no controlling terminal: `tcgetsid`, `tcgetpgrp` and `tcsetpgrp` fail with ENOTTY
   (EBADF for an fd that is not open), and `ctermid` gives the empty string, `L_ctermid` being 1.
 
@@ -518,7 +518,7 @@ place:
   `sigtimedwait`). **`sigsetjmp`** is the port's, beside `setjmp`: it fills the `jmp_buf` at the head
   of the `sigjmp_buf` its `setjmp.h` defines and jumps to the core's
   `int __yalibc_sigsetjmp(sigjmp_buf env, int savemask)`, which keeps the mask; `siglongjmp` is the
-  core's, over `longjmp`. `sigaltstack` fails with ENOSYS until a port supplies it. A port with
+  core's, over `longjmp`. `sigaltstack` fails with ENOMEM (listed: no alternate stack is large enough) until a port supplies it. A port with
   processes replaces **together** `getpid` (1 here), `kill`, `killpg` and `sigqueue`, with the other
   process-id functions.
 - **The process and who it is** have no hook: each function is its own member, answering what is true
@@ -532,15 +532,15 @@ place:
   | `getuid`, `geteuid`, `getgid`, `getegid`, `getresuid`, `getresgid`, `setuid`, `seteuid`, `setgid`, `setegid`, `setreuid`, `setregid`, `setresuid`, `setresgid`, `getgroups` | every id 0 and no supplementary group; setting an id to 0 (or −1, "as it is", where the call takes it) is 0, to another EPERM |
   | `fork`, `_Fork`, `execl`, `execle`, `execlp`, `execv`, `execve`, `execvp`, `fexecve`, `wait`, `waitpid`, `waitid`, `popen`, `pclose`, `system` | `fork`, `_Fork` and `popen` EAGAIN, `system` of a command −1 with EAGAIN, the exec functions (through `__yalibc_exec`, `src/unistd/__exec.h`) ENOENT for a file that is not there or an empty path, EACCES for a directory and ENOEXEC for a file that is there, `fexecve` EBADF for a descriptor that is not open; the `p` forms search no directory, the file being the path; the waits and `pclose` ECHILD |
   | `nice`, `getpriority`, `setpriority` | one nice value, `__yalibc_nice` (`src/unistd/__nice.h`), from 0 up to `NZERO` − 1; lowering it is EPERM (`nice`) or EACCES (`setpriority`) |
-  | `getrlimit`, `setrlimit` | no limit: `RLIM_INFINITY`; setting a lower one ENOSYS |
-  | `getrusage`, `times` | the processor time of `CLOCK_PROCESS_CPUTIME_ID` (through `__yalibc_clock`), in microseconds and in 100ths of a second; system and children's times 0 |
+  | `getrlimit`, `setrlimit` | no limit: `RLIM_INFINITY`; setting a lower one EINVAL (listed: usage cannot be shown to fit) |
+  | `getrusage`, `times` | the processor time of `CLOCK_PROCESS_CPUTIME_ID` (through `__yalibc_clock`), in microseconds and in 100ths of a second; system and children's times 0; where the clock cannot be read `times` fails with EOVERFLOW (its one listed error) |
   | `gethostname`, `uname` (`nodename`), `gethostid` | "localhost", id 0; `uname`'s system is "yalibc", its release and version empty, its machine `__YALIBC_MACHINE` |
   | `getlogin`, `getlogin_r` | no controlling terminal: ENXIO |
 
 - **Terminals, polling and timers** have no hook; a port replaces the functions by name, each family
   together. *Terminals*: `tcgetattr`, `tcsetattr`, `tcdrain`, `tcflow`, `tcflush`, `tcsendbreak`,
   `tcgetwinsize`, `tcsetwinsize`, `tcgetsid`, `tcgetpgrp`, `tcsetpgrp`, `ttyname`, `ttyname_r` and
-  `ctermid` — the core's fail (ENOTTY for a file, ENOSYS for a terminal, the empty path), there being
+  `ctermid` — the core's fail (ENOTTY, a terminal included, the empty path), there being
   nothing to reach a terminal's modes through; `cfgetispeed`, `cfgetospeed`, `cfsetispeed` and
   `cfsetospeed` only read and write `struct termios` and stay. *Polling*: the core's `ppoll` and
   `pselect` (`poll` and `select` call them) report every open descriptor ready, a terminal too, and
@@ -556,7 +556,7 @@ place:
   functions and the waits, and reads the two objects as they are. `struct sched_param` is under
   `__YALIBC_STRUCT_SCHED_PARAM`, which `sched.h` shares.
 - **Families that fail until a port has what they need**, each replaced by name: `getentropy` (ENOSYS:
-  no source of entropy); `posix_openpt` (ENOSYS) **together** with `grantpt`, `unlockpt` (EINVAL),
+  no source of entropy); `posix_openpt` (EAGAIN: pseudo-terminal resources exhausted) **together** with `grantpt`, `unlockpt` (EINVAL),
   `ptsname` and `ptsname_r` (ENOTTY) — each of the four EBADF first for a descriptor that is not
   open, and `ptsname_r` EINVAL for a null name; `crypt`, `encrypt` and `setkey` (ENOSYS) **together**.
 - **`__yalibc_fstat`**, the status `fstat`, `stat` and `lstat` give: `int __yalibc_fstat(int fd, struct
@@ -573,9 +573,12 @@ place:
   `openat` and `creat` take off a new file's mode; and `open`'s flags past the stub's, which it
   serves itself (`O_DIRECTORY` failing with ENOTDIR). Those with nothing to do where one process
   has every file to itself answer 0: `fsync`, `fdatasync`, `sync`, `lockf`, `posix_fadvise`, and
-  `fcntl`'s lock and owner commands. Those the stubs cannot serve fail with ENOSYS after their own
-  checks: `dup`, `dup2` (but for a descriptor onto itself), `dup3`, `pipe`, `pipe2`, `ftruncate`,
-  `truncate`, and `fcntl`'s `F_DUPFD`, `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL` commands. A port
+  `fcntl`'s lock and owner commands. Those the stubs cannot serve fail after their own
+  checks, each with an error its page lists, never ENOSYS: `dup` and `pipe`, `pipe2` EMFILE (no
+  descriptor is free); `dup2` (but for a descriptor onto itself) and `dup3` EBADF (the target is not
+  one of the system's descriptors); `ftruncate` EINVAL (a file that cannot be truncated); `truncate`
+  EROFS; `fcntl`'s `F_DUPFD`, `F_DUPFD_CLOEXEC` and `F_DUPFD_CLOFORK` EMFILE, and its `F_GETFD`,
+  `F_SETFD`, `F_GETFL` and `F_SETFL` EINVAL (not commands the system has). A port
   whose system has descriptor flags, duplication, pipes or truncation replaces these by name, and
   replaces together what shares state: {`dup`, `dup2`, `dup3`, `fcntl`, `pipe`, `pipe2`, and `open`
   with `openat` where `O_CLOEXEC` and `O_NONBLOCK` are to mean something}; {`ftruncate`, `truncate`};
@@ -617,18 +620,20 @@ EINVAL for a file that is there, none being a symbolic link; `mkstemp` and `mkos
 plain from the name alone and asks `stat` whether it is there; and `faccessat`, `fstatat`,
 `readlinkat`, `renameat` and `unlinkat` are the function without a descriptor for `AT_FDCWD` or an
 absolute path, and EBADF or ENOTDIR for a relative path at any other descriptor, none being a
-directory (`__yalibc_atpath`, the rule they share). The rest fail with ENOSYS (`getcwd` and `mkdtemp`
-with a null pointer). The families a port replaces together, for the state or the system they share:
+directory (`__yalibc_atpath`, the rule they share). The rest fail (`getcwd` and `mkdtemp`
+with a null pointer) with an error the function's POSIX.1-2024 page lists, never ENOSYS, which
+those pages do not: EROFS for what would write to a file system (no file system takes a write), and
+for the others the error that says nothing is there. The families a port replaces together, for the state or the system they share:
 
 | family | the core's answer |
 |---|---|
-| `chdir`, `fchdir`, `getcwd`, with `realpath` of a relative name through `getcwd` | ENOSYS |
-| `link`, `linkat`, `symlink`, `symlinkat`, with `readlink`, `readlinkat` | ENOSYS; `readlink` EINVAL or `lstat`'s error |
-| `mkdir`, `mkdirat`, `rmdir` (which `unlinkat` with `AT_REMOVEDIR` calls), `mkdtemp` | ENOSYS |
-| `mkfifo`, `mkfifoat`, `mknod`, `mknodat` | ENOSYS |
-| `chmod`, `fchmod`, `fchmodat`, `chown`, `fchown`, `lchown`, `fchownat` | ENOSYS |
-| `utimensat`, `futimens`, `utimes` | ENOSYS |
-| `statvfs`, `fstatvfs` | ENOSYS |
+| `chdir`, `fchdir`, `getcwd`, with `realpath` of a relative name through `getcwd` | `chdir` ENOENT, `fchdir` ENOTDIR, `getcwd` EACCES |
+| `link`, `linkat`, `symlink`, `symlinkat`, with `readlink`, `readlinkat` | EROFS; `readlink` EINVAL or `lstat`'s error |
+| `mkdir`, `mkdirat`, `rmdir` (which `unlinkat` with `AT_REMOVEDIR` calls), `mkdtemp` | EROFS |
+| `mkfifo`, `mkfifoat`, `mknod`, `mknodat` | EROFS |
+| `chmod`, `fchmod`, `fchmodat`, `chown`, `fchown`, `lchown`, `fchownat` | EROFS |
+| `utimensat`, `futimens`, `utimes` | EROFS |
+| `statvfs`, `fstatvfs` | `statvfs` ENOENT, `fstatvfs` EIO |
 | `__yalibc_atpath`, where a descriptor can be a directory | EBADF, ENOTDIR |
 
 **Directories and patterns** (`dirent.h`, `glob.h`, `ftw.h`, `wordexp.h`) reach a port through one
@@ -668,13 +673,13 @@ being paged. The `aio` functions do the operation before they return, as `pread`
 
 | family | the core's answer |
 |---|---|
-| `shm_open`, `shm_unlink` | ENOSYS |
-| `mq_open`, `mq_unlink` and the eight functions on a queue descriptor | ENOSYS; EBADF for a descriptor |
-| `sem_open`, `sem_unlink`, `sem_close` | ENOSYS; EINVAL for `sem_close`, no semaphore being one `sem_open` opened |
-| `shmget`, `shmat`, `shmctl`, `shmdt` | ENOSYS; EINVAL for an identifier or an address |
-| `semget`, `semctl`, `semop` | ENOSYS; EINVAL for an identifier |
-| `msgget`, `msgctl`, `msgsnd`, `msgrcv` | ENOSYS; EINVAL for an identifier |
-| `posix_devctl` | ENOSYS, as its return value |
+| `shm_open`, `shm_unlink` | `shm_open` ENOSPC with `O_CREAT` (no room for a new object) and ENOENT without; `shm_unlink` ENOENT |
+| `mq_open`, `mq_unlink` and the eight functions on a queue descriptor | `mq_open` ENOSPC with `O_CREAT` and ENOENT without; `mq_unlink` ENOENT; EBADF for a descriptor |
+| `sem_open`, `sem_unlink`, `sem_close` | `sem_open` ENOSPC with `O_CREAT` and ENOENT without; `sem_unlink` ENOENT; EINVAL for `sem_close`, no semaphore being one `sem_open` opened |
+| `shmget`, `shmat`, `shmctl`, `shmdt` | `shmget` ENOSPC with `IPC_CREAT` and ENOENT without; EINVAL for an identifier or an address |
+| `semget`, `semctl`, `semop` | `semget` ENOSPC with `IPC_CREAT` and ENOENT without; EINVAL for an identifier |
+| `msgget`, `msgctl`, `msgsnd`, `msgrcv` | `msgget` ENOSPC with `IPC_CREAT` and ENOENT without; EINVAL for an identifier |
+| `posix_devctl` | ENOTTY (no descriptor is a device that accepts control), as its return value |
 | `mmap` with its mappings (`src/sys/__mman.h`), where files or shared memory can be mapped | as above |
 
 `src/stdio/__format.c`, `__yalibc_scan.c` and `__yalibc_scan_float.c` and `src/time/strftime.c` are each
@@ -718,7 +723,7 @@ The text and message headers ask nothing new of a port. `iconv.h`, `libintl.h`, 
 `monetary.h` are portable C over the heap alone: `iconv` converts between UTF-8, ASCII, ISO-8859-1
 and UTF-16 and UTF-32 of either byte order; the gettext functions (`gettext_l` and
 its five fellows of a locale object too) answer the message they were given and the `cat` functions
-fail (ENOSYS, EBADF), there being no catalogs; `strfmon` and `strfmon_l` format for the "C" locale. `fmtmsg` and `syslog` reach the port through `write` on descriptor 2 only — `fmtmsg`
+fail (`catopen` ENOENT, `catgets` and `catclose` EBADF), there being no catalogs; `strfmon` and `strfmon_l` format for the "C" locale. `fmtmsg` and `syslog` reach the port through `write` on descriptor 2 only — `fmtmsg`
 for `MM_PRINT`, `syslog` where `openlog` gave `LOG_CONS` — and a port with a console or a logger of
 its own supplies its own member in place of the core's, as for any other.
 

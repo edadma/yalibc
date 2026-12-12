@@ -1,6 +1,6 @@
 // XSI interprocess communication with one process (POSIX.1-2024 msgget, semget, shmget and the
-// rest): nothing can be made, so msgget, semget and shmget answer -1 with ENOSYS (38) whatever the
-// key and flags; no number is then an identifier, so msgctl, msgsnd, msgrcv, semctl (with and
+// rest): nothing can be made, so msgget, semget and shmget answer -1 with ENOSPC (28) where IPC_CREAT is
+// given and ENOENT (2) where not, whatever the key; no number is then an identifier, so msgctl, msgsnd, msgrcv, semctl (with and
 // without its fourth argument), semop, shmctl and shmdt answer -1 with EINVAL (22), and shmat
 // SHM_FAILED, which is (void *)-1, with EINVAL. Each pair: the answer, errno (0 before the call).
 #include <sys/shm.h>

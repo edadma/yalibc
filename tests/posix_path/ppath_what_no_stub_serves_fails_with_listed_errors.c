@@ -1,7 +1,9 @@
 // The working directory, links, ownership, modes, directories, FIFOs, special files, file times and
 // file-system status have no stub: each function answers -1 (getcwd and mkdtemp a null pointer) with
-// errno ENOSYS, 38 (POSIX.1-2024 XSH 2.3: "Functionality not supported"), for a file that is there, one
-// that is not, and a descriptor open or not alike, and writes nothing where it was given a buffer.
+// an errno its POSIX.1-2024 page lists, for a file that is there, one that is not, and a descriptor
+// open or not alike, and writes nothing where it was given a buffer: chdir ENOENT (2), fchdir ENOTDIR
+// (20), getcwd EACCES (13), statvfs ENOENT, fstatvfs EIO (5), and for every call that would write to a
+// file system EROFS (30), no file system taking a write.
 // Each line: the function, its answer, errno (set to 7 before each call), and for the three with a
 // buffer whether it is untouched.
 #include <errno.h>

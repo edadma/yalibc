@@ -151,14 +151,14 @@ int getsubopt(char **restrict optionp, char *const *restrict keylistp, char **re
 
 /* Paths and temporary files (README.md § Porting): a path made absolute and plain; a file made and
    opened under a name written over a template's XXXXXX; mkdtemp, no stub making a directory, answers
-   a null pointer with errno ENOSYS. */
+   a null pointer with errno EROFS. */
 char *realpath(const char *restrict file_name, char *restrict resolved_name);
 int mkstemp(char *template);
 int mkostemp(char *template, int flags);
 char *mkdtemp(char *template);
 
 /* The pseudo-terminal functions and setkey (README.md § Porting): no port's stub
-   opens a pseudo-terminal, so posix_openpt fails with ENOSYS, grantpt and unlockpt with EINVAL,
+   opens a pseudo-terminal, so posix_openpt fails with EAGAIN, grantpt and unlockpt with EINVAL,
    ptsname and ptsname_r with ENOTTY; setkey sets errno to ENOSYS. */
 int posix_openpt(int oflag);
 int grantpt(int fildes);

@@ -1,6 +1,6 @@
 /* POSIX.1-2024's sys/statvfs.h: a file system's status, struct statvfs, and
    the two functions that would give it. No stub tells anything of a file system, so statvfs and
-   fstatvfs answer -1 with errno ENOSYS until a port supplies its own. */
+   fstatvfs answer -1 with errno ENOENT and EIO until a port supplies its own. */
 #ifndef _SYS_STATVFS_H
 #define _SYS_STATVFS_H
 

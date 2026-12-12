@@ -2,7 +2,7 @@
    library with no system behind it. mmap gives anonymous private memory from the heap, whole pages
    of sysconf(_SC_PAGESIZE) bytes, zeroed, and refuses a file's; munmap gives a whole mapping back;
    mprotect, msync and the locking functions answer for memory that is always readable, writable and
-   resident. No shared memory object exists: shm_open fails with ENOSYS and shm_unlink with ENOENT.
+   resident. No shared memory object exists: shm_open fails with ENOSPC for O_CREAT and ENOENT without, and shm_unlink with ENOENT.
    The typed memory functions are not declared (_POSIX_TYPED_MEMORY_OBJECTS is -1). The values are
    Linux's. */
 #ifndef _SYS_MMAN_H

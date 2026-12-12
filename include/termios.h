@@ -1,6 +1,6 @@
 /* Terminal modes (POSIX.1-2024 termios.h, README.md § Terminals). The speed functions read and
    write a struct termios; no function reads or sets a terminal's modes, since no system stub does:
-   each fails, ENOTTY for a file and ENOSYS for a terminal. A port with terminals supplies its own
+   each fails with ENOTTY, for a terminal too, none being one the system can drive. A port with terminals supplies its own
    members (README.md § Porting). */
 #ifndef _TERMIOS_H
 #define _TERMIOS_H

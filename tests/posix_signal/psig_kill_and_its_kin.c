@@ -1,6 +1,6 @@
 // getpid is 1. kill to the process itself — its id, 0, -1, minus its id — delivers as raise does;
 // signal 0 only checks; another process or group is ESRCH, a number that is no signal EINVAL.
-// killpg and pthread_kill (which answers its error) likewise. sigaltstack is ENOSYS. sigqueue
+// killpg and pthread_kill (which answers its error) likewise. sigaltstack is ENOMEM (12). sigqueue
 // delivers with SI_QUEUE and its value; while the signal is blocked each sending is queued and
 // delivered oldest first, the lowest signal first, a plain kill beside them adding none; SIGQUEUE_MAX
 // (32) may be queued, one more is EAGAIN; sigwaitinfo takes them in the same order; ignoring the

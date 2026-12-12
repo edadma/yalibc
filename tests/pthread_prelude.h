@@ -6,7 +6,8 @@
 static void en(int r) {
     ps(r == 0 ? "0" : r == EINVAL ? "EINVAL" : r == EAGAIN ? "EAGAIN" : r == EBUSY ? "EBUSY" : r == EDEADLK ? "EDEADLK" :
        r == EPERM ? "EPERM" : r == ESRCH ? "ESRCH" : r == ETIMEDOUT ? "ETIMEDOUT" : r == ENOTSUP ? "ENOTSUP" :
-       r == ENOSYS ? "ENOSYS" : r == EOVERFLOW ? "EOVERFLOW" : "?");
+       r == ENOSYS ? "ENOSYS" : r == EOVERFLOW ? "EOVERFLOW" :
+       r == ENOENT ? "ENOENT" : r == ENOSPC ? "ENOSPC" : "?");
     putchar(' ');
 }
 static void eol(void) { putchar('.'); nl(); }

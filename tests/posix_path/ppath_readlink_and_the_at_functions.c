@@ -3,7 +3,7 @@
 // 2, for a missing one and the empty path, the buffer untouched. readlinkat, fstatat, unlinkat and
 // renameat are readlink, stat or lstat, unlink or rmdir, and rename for AT_FDCWD: fstatat gives f's
 // status with or without AT_SYMLINK_NOFOLLOW; unlinkat removes g, a second time ENOENT, a directory
-// EISDIR, 21, as unlink, and with AT_REMOVEDIR is rmdir, ENOSYS, 38; renameat moves a to b. A flag with
+// EISDIR, 21, as unlink, and with AT_REMOVEDIR is rmdir, EROFS, 30; renameat moves a to b. A flag with
 // other bits is EINVAL. A relative path at an open descriptor (3, f's) is ENOTDIR, 20, none being a
 // directory, and at one not open EBADF, 9, renameat telling old's before new's; nothing is then
 // removed or moved (the .after files). Each line: the answer, errno (7 before), then the status or

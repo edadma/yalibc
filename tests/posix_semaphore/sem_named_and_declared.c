@@ -1,5 +1,5 @@
-// Named semaphores have no name space: sem_open answers SEM_FAILED with errno ENOSYS, with O_CREAT's
-// mode and value or without, and sem_unlink -1 with ENOSYS; sem_close of a semaphore sem_open did not
+// Named semaphores have no name space: sem_open answers SEM_FAILED with errno ENOENT without O_CREAT
+// and ENOSPC with it (its mode and value), and sem_unlink -1 with ENOENT; sem_close of a semaphore sem_open did not
 // open, as none is, answers -1 with EINVAL and leaves it alone. semaphore.h declares each of its 11
 // functions with POSIX's type: a pointer of that type takes each one's address, and the program links
 // them all.
