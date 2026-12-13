@@ -1,7 +1,7 @@
 /* execv: replaces the process's program with the file at path, its arguments an array
    (POSIX.1-2024). Nothing here loads a program: -1, the process as it was, with errno ENOENT for a
-   path that names no file or is empty, EACCES for a directory, and ENOEXEC for a file that is
-   there, no format of program being recognised. */
+   path that names no file or is empty, EACCES for a directory or a file that is
+   there, none being executable here, as access says of X_OK. */
 #include <unistd.h>
 #include "__exec.h"
 

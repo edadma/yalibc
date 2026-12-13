@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The exec functions and `fexecve` fail EACCES for a file that is there, not ENOEXEC.** No file is
+  executable here, which is what `access(path, X_OK)` already answered; the two now agree. ENOENT
+  for a missing file or empty path, EACCES for a directory and EBADF for `fexecve` are unchanged.
 - **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
   (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
   is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`

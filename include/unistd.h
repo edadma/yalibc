@@ -369,7 +369,7 @@ int pause(void);
 /* The process and who it is (README.md § Porting). There is one process, 1, with no
    parent, the leader of its group and session, of user and group 0 without privileges, with no
    supplementary groups, no controlling terminal and no other program to run: fork and _Fork fail
-   with EAGAIN, the exec functions with ENOENT, EACCES or ENOEXEC, setsid and setpgid with EPERM; the get functions answer
+   with EAGAIN, the exec functions with ENOENT or EACCES, setsid and setpgid with EPERM; the get functions answer
    what is so; a function setting an id succeeds where it changes nothing and fails where it would. nice keeps the
    nice value sys/resource.h's getpriority and setpriority share. */
 pid_t fork(void);
