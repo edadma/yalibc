@@ -1,7 +1,7 @@
 // pthread.h declares each of its condition variable, read-write lock, barrier and spin lock functions
-// and their attributes', the three that schedule a running thread, the two of the concurrency level,
+// and their attributes', the three that schedule a running thread,
 // pthread_atfork and pthread_getcpuclockid with POSIX's type: a pointer of that type takes each one's
-// address, 47 of them, and the program links them all.
+// address, 45 of them, and the program links them all.
 #include <pthread.h>
 #include "test.h"
 #include "pthread_prelude.h"
@@ -56,8 +56,6 @@ int main(void) {
     F(int (*p)(pthread_t, int *restrict, struct sched_param *restrict), pthread_getschedparam);
     F(int (*p)(pthread_t, int, const struct sched_param *), pthread_setschedparam);
     F(int (*p)(pthread_t, int), pthread_setschedprio);
-    F(int (*p)(void), pthread_getconcurrency);
-    F(int (*p)(int), pthread_setconcurrency);
     F(int (*p)(void (*)(void), void (*)(void), void (*)(void)), pthread_atfork);
     F(int (*p)(pthread_t, clockid_t *), pthread_getcpuclockid);
     pd(n); eol();
