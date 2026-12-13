@@ -2,7 +2,8 @@
 in the first free slot of the table, with a buffer of __YALIBC_BUF bytes from malloc — or
    unbuffered when the heap has no room. Answers the stream, or NULL with errno set: EINVAL for a mode
    that does not start with r, w or a, EMFILE when every slot is taken, or the stub's error — EEXIST
-   for an x mode ("wx", "w+x", "ax" …) naming a file that exists. The fd's access mode and O_APPEND
+   for an x mode ("wx", "w+x", "ax" …) naming a file that exists. A file it creates is born with mode
+   0666 less the bits of the file mode creation mask (umask). The fd's access mode and O_APPEND
    are recorded for fcntl. */
 #include <errno.h>
 #include <stdlib.h>
@@ -37,7 +38,7 @@ FILE *fopen(const char *restrict path, const char *restrict mode)
             errno = EMFILE;
             return NULL;
         }
-    fd = __yalibc_fd_opened(_open(path, o, 0x1B6), o);
+    fd = __yalibc_fd_opened(_open(path, o, 0x1B6 & ~__yalibc_umask), o);
     if (fd < 0)
         return NULL;
     f->fd = fd;

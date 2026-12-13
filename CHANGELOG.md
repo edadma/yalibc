@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`fopen`, `freopen`, `mkstemp` and `mkostemp` apply the file mode creation mask.** A file they
+  create is born with mode 0666 (`fopen`, `freopen`) or 0600 (`mkstemp`, `mkostemp`) less the bits
+  `umask` set, as `open` and `creat` do. `tmpfile` is unchanged.
 - **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
   (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
   is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`
