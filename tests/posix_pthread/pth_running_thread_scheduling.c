@@ -1,9 +1,9 @@
-// The scheduling of the running thread, the concurrency level, pthread_atfork and
+// The scheduling of the running thread, pthread_atfork and
 // pthread_getcpuclockid. The one thread runs under SCHED_OTHER at priority 0, and an id that is not
 // its own answers ESRCH, nothing stored. Setting SCHED_OTHER at priority 0 answers 0; a policy that
 // is none, and a priority that is not the policy's, EINVAL; SCHED_FIFO and SCHED_RR at a priority of
-// theirs, 1 to 32, ENOTSUP. The only priority to set is 0. The concurrency level is 0 until one is
-// set, and a negative one answers EINVAL, the level kept. pthread_atfork answers 0, with handlers or
+// theirs, 1 to 32, ENOTSUP. The only priority to set is 0.
+// pthread_atfork answers 0, with handlers or
 // none, and fork, which fails, calls none. The thread's processor-time clock is the process's, which
 // clock_gettime reads. errno is left alone.
 #include <pthread.h>
@@ -33,10 +33,6 @@ int main(void) {
     en(pthread_setschedprio(me, 0)); en(pthread_setschedprio(me, 1)); en(pthread_setschedprio(me, -1));
     en(pthread_setschedprio(0, 0));
     pthread_getschedparam(me, &pol, &sp); pd(pol == SCHED_OTHER); pd(sp.sched_priority); eol();
-
-    pd(pthread_getconcurrency()); en(pthread_setconcurrency(4)); pd(pthread_getconcurrency());
-    en(pthread_setconcurrency(-1)); pd(pthread_getconcurrency());
-    en(pthread_setconcurrency(0)); pd(pthread_getconcurrency()); eol();
 
     en(pthread_atfork(h, h, h)); en(pthread_atfork(NULL, NULL, NULL)); pd(fork() == -1); pd(calls); eol();
     errno = 0;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`pthread_getconcurrency` and `pthread_setconcurrency` are removed.** POSIX.1-2024 removed them,
+  and yalibc targets POSIX.1-2024.
 - **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
   (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
   is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`

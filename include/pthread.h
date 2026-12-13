@@ -230,10 +230,6 @@ int pthread_getschedparam(pthread_t thread, int *restrict policy, struct sched_p
 int pthread_setschedparam(pthread_t thread, int policy, const struct sched_param *param);
 int pthread_setschedprio(pthread_t thread, int prio);
 
-/* The concurrency level, which earlier issues of POSIX have and POSIX.1-2024 does not. */
-int pthread_getconcurrency(void);
-int pthread_setconcurrency(int new_level);
-
 /* Fork handlers, and a thread's processor-time clock. */
 int pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void));
 int pthread_getcpuclockid(pthread_t thread_id, clockid_t *clock_id);
