@@ -1,9 +1,9 @@
 // One process and no other program: fork and _Fork are EAGAIN (11); the seven exec functions fail
 // as POSIX.1-2024's exec page requires, the process going on: ENOENT (2) for a file that is not
-// there (the root holds prog and dir/inside only) and for an empty path, ENOEXEC (8) for a file
-// that is, no format of program being recognised, EACCES (13) for a directory, and for fexecve
-// EBADF (9) for a descriptor that is not open — never opened, negative, or closed — and ENOEXEC
-// for an open file's. wait, waitpid and waitid find no child, ECHILD (10), whatever they
+// there (the root holds prog and dir/inside only) and for an empty path, EACCES (13) for a file
+// that is — as access says of X_OK of it — and for a directory, and for fexecve EBADF (9) for a
+// descriptor that is not open — never opened, negative, or closed — and EACCES for an open
+// file's. wait, waitpid and waitid find no child, ECHILD (10), whatever they
 // name and with WNOHANG too, storing nothing — after EINVAL (22) for options that are not waitpid's,
 // and for waitid an idtype that is none, options asking for no state, or a bit that is not its own.
 // popen is EAGAIN for "r", "w", "re" and "we" and EINVAL for any other mode; pclose is ECHILD and
@@ -31,6 +31,8 @@ int main(void) {
     E(execl("prog", "prog", (char *)0)); E(execle("/prog", "prog", (char *)0, envp)); E(execlp("prog", "prog", (char *)0));
     E(execv("prog", argv)); E(execve("dir/inside", argv, envp)); E(execvp("dir/inside", argv)); E(fexecve(fd, argv, envp)); eol();
     close(fd);
+    E(access("prog", X_OK)); E(execv("prog", argv)); E(access("dir/inside", X_OK)); E(execve("dir/inside", argv, envp));
+    E(access("dir/none", X_OK)); E(execv("dir/none", argv)); eol();
     E(execv("dir", argv)); E(execvp("dir", argv)); E(execve("dir/none", argv, envp)); E(fexecve(fd, argv, envp)); eol();
     E(wait(&st)); E(wait(NULL)); E(waitpid(-1, &st, 0)); E(waitpid(0, &st, WNOHANG));
     E(waitpid(1, NULL, WUNTRACED | WCONTINUED)); E(waitpid(-2, &st, 0)); E(waitpid(-1, &st, 64)); pd(st); eol();
