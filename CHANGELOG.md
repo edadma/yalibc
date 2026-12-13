@@ -16,6 +16,9 @@
 - **`fopen`, `freopen`, `mkstemp` and `mkostemp` apply the file mode creation mask.** A file they
   create is born with mode 0666 (`fopen`, `freopen`) or 0600 (`mkstemp`, `mkostemp`) less the bits
   `umask` set, as `open` and `creat` do. `tmpfile` is unchanged.
+- **`docs/BUILDING.md` specifies how to build the library with any tool.** The formats of
+  `src/manifest` and of a port's values file, every `@NAME@` placeholder and config macro, how the
+  headers are instantiated, the include paths and flags, and the steps of a build.
 - **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
   (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
   is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`
@@ -29,6 +32,8 @@
 - **`sigaltstack` can be queried and told to disable.** With `ss` null or `ss_flags` of `SS_DISABLE`
   it succeeds and reports no alternate stack (`SS_DISABLE`, null `ss_sp`, size 0) in `oss`; it used
   to fail with `ENOMEM`. Setting a stack still fails with `ENOMEM`.
+- **Known limit**: `system(NULL)` returns 0, saying no command processor is available, as C allows.
+  POSIX requires non-zero, since it assumes a shell is always there; yalibc has none.
 
 ## 0.1.0 — 2026-12-12
 

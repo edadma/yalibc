@@ -454,7 +454,8 @@ format, an l function is told from the double one by its type alone.
 A port is a directory its consumer keeps in the consumer's own repository; yalibc holds none. It
 has `include/`, the headers below; `src/`, with `__port.h`, the stubs and the members that take the
 core's place; the header templates' values; and the port's own tests. A build reads yalibc's layout
-and `src/manifest` (§ The manifest) over it. A port supplies, as newlib's syscall layer does:
+and `src/manifest` (§ The manifest) over it; `docs/BUILDING.md` gives the manifest's and the values
+file's formats and the steps of a build, for a build tool of any kind. A port supplies, as newlib's syscall layer does:
 
 1. **`__port.h`**, the one header of the port's the core includes: the system stubs' declarations and
    `_open`'s `O_` flags, `__YALIBC_CONFIG_STREAM_BUFFER` and `__YALIBC_CONFIG_SINK_BUFFER`, the bytes
