@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
+  (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
+  is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`
+  and `O_WRONLY`. The table holds `__YALIBC_CONFIG_FD_FLAGS` descriptors (default 20); a port may
+  set it.
+- **Known limit**: `F_SETFL` cannot change `O_APPEND` from what the descriptor was opened with; it
+  fails with `EINVAL`.
+
 ## 0.1.0 — 2026-12-12
 
 The first release.
@@ -30,8 +40,7 @@ from its own repository (README § Porting).
 - **The "C" locale only**: there are no Unicode width or case tables, so `wcwidth` of an emoji is
   -1 and letters outside ASCII have no case mapping.
 - **`long double` wider than `double`** is not converted by `printf` or `scanf`.
-- **`fcntl`'s `F_SETFL` cannot change `O_APPEND`** from what the descriptor was opened with; it
-  fails with `EINVAL`.
+- **`fcntl`'s `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`** fail with `EINVAL`.
 - **Terminal calls** fail with `ENOTTY` on every descriptor.
 - **`fenv.h`** is minimal (README § fenv.h).
 - **No real threads**: `threads.h` and `pthread.h` run on the one thread; starting another
