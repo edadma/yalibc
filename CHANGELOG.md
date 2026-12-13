@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`docs/BUILDING.md` specifies how to build the library with any tool.** The formats of
+  `src/manifest` and of a port's values file, every `@NAME@` placeholder and config macro, how the
+  headers are instantiated, the include paths and flags, and the steps of a build.
 - **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
   (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
   is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`
