@@ -599,7 +599,8 @@ place:
 - **The rest of the descriptor functions** (POSIX.1-2024). The core's are C over the stubs above and need no more of a port: `pread`,
   `pwrite`, `readv`, `writev` (`sys/uio.h`), `posix_close`, `posix_fallocate`, `openat`, `dprintf`,
   `vdprintf`, `fseeko`, `ftello`; `umask`, whose mask the library keeps (`__yalibc_umask`) and `open`,
-  `openat` and `creat` take off a new file's mode; and `open`'s flags past the stub's, which it
+  `openat`, `creat`, `fopen` (so `freopen`), `mkstemp` and `mkostemp` take off a new file's mode
+  (`tmpfile` does not: it reopens its own file, which a mask taking the owner's bits would lock out); and `open`'s flags past the stub's, which it
   serves itself (`O_DIRECTORY` failing with ENOTDIR). Those with nothing to do where one process
   has every file to itself answer 0: `fsync`, `fdatasync`, `sync`, `lockf`, `posix_fadvise`, and
   `fcntl`'s lock and owner commands. Those the stubs cannot serve fail after their own
