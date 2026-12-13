@@ -538,7 +538,7 @@ place:
   their own. **`sigsetjmp`** is the port's, beside `setjmp`: it fills the `jmp_buf` at the head
   of the `sigjmp_buf` its `setjmp.h` defines and jumps to the core's
   `int __yalibc_sigsetjmp(sigjmp_buf env, int savemask)`, which keeps the mask; `siglongjmp` is the
-  core's, over `longjmp`. `sigaltstack` fails with ENOMEM (listed: no alternate stack is large enough), or EINVAL for an `ss_flags` with `SS_ONSTACK` or a bit other than `SS_DISABLE`, until a port supplies it. A port with
+  core's, over `longjmp`. `sigaltstack` reports no alternate stack (`SS_DISABLE`) and accepts disabling one; setting one fails with ENOMEM (listed: no alternate stack is large enough), or EINVAL for an `ss_flags` with `SS_ONSTACK` or a bit other than `SS_DISABLE`, until a port supplies it. A port with
   processes replaces **together** `getpid` (1 here), `kill`, `killpg` and `sigqueue`, with the other
   process-id functions.
 - **The process and who it is** have no hook: each function is its own member, answering what is true

@@ -1,7 +1,9 @@
 // getpid is 1. kill to the process itself — its id, 0, -1, minus its id — delivers as raise does;
 // signal 0 only checks; another process or group is ESRCH, a number that is no signal EINVAL.
-// killpg and pthread_kill (which answers its error) likewise. sigaltstack is ENOMEM (12), or EINVAL
-// (22) for an ss whose ss_flags has SS_ONSTACK or a bit other than SS_DISABLE. sigqueue
+// killpg and pthread_kill (which answers its error) likewise. sigaltstack has no stack to report:
+// with ss null or SS_DISABLE it succeeds, giving oss a null ss_sp, size 0 and SS_DISABLE; setting a
+// stack is ENOMEM (12) and leaves oss alone, an ss_flags with SS_ONSTACK or a bit other than
+// SS_DISABLE EINVAL (22). sigqueue
 // delivers with SI_QUEUE and its value; while the signal is blocked each sending is queued and
 // delivered oldest first, the lowest signal first, a plain kill beside them adding none; SIGQUEUE_MAX
 // (32) may be queued, one more is EAGAIN; sigwaitinfo takes them in the same order; ignoring the
@@ -21,7 +23,7 @@ int main(void) {
     sigset_t m, p;
     union sigval v;
     siginfo_t si;
-    stack_t ss;
+    stack_t ss, os;
     static char stk[MINSIGSTKSZ * 4];
     int r, i;
 
@@ -36,8 +38,12 @@ int main(void) {
     pd(pthread_kill(1, SIGUSR1)); pd(pthread_kill(1, 0)); pd(pthread_kill(2, SIGUSR1)); pd(pthread_kill(0, 0));
     pd(pthread_kill(1, 16)); pd(errno); nl();
     E(sigaltstack(NULL, NULL));
+    os.ss_sp = stk; os.ss_size = 99; os.ss_flags = 0;
+    E(sigaltstack(NULL, &os)); pd(os.ss_sp == NULL); pd((int)os.ss_size); pd(os.ss_flags == SS_DISABLE);
     ss.ss_sp = stk; ss.ss_size = sizeof stk;
-    ss.ss_flags = 0; E(sigaltstack(&ss, NULL)); ss.ss_flags = SS_DISABLE; E(sigaltstack(&ss, NULL));
+    os.ss_size = 99;
+    ss.ss_flags = 0; E(sigaltstack(&ss, &os)); pd((int)os.ss_size);
+    ss.ss_flags = SS_DISABLE; E(sigaltstack(&ss, &os)); pd((int)os.ss_size); pd(os.ss_flags == SS_DISABLE);
     ss.ss_flags = SS_ONSTACK; E(sigaltstack(&ss, NULL)); ss.ss_flags = 4; E(sigaltstack(&ss, NULL));
     ss.ss_flags = SS_DISABLE | 4; E(sigaltstack(&ss, NULL)); nl();
 

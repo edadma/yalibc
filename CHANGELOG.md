@@ -12,6 +12,9 @@
 - **Errors checked against the POSIX.1-2024 lists.** `getcwd` with a size of 0 fails with `EINVAL`
   (was `EACCES`). `sigaltstack` fails with `EINVAL` (was `ENOMEM`) when `ss_flags` has `SS_ONSTACK`
   or a bit other than `SS_DISABLE`.
+- **`sigaltstack` can be queried and told to disable.** With `ss` null or `ss_flags` of `SS_DISABLE`
+  it succeeds and reports no alternate stack (`SS_DISABLE`, null `ss_sp`, size 0) in `oss`; it used
+  to fail with `ENOMEM`. Setting a stack still fails with `ENOMEM`.
 
 ## 0.1.0 — 2026-12-12
 
