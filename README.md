@@ -460,7 +460,9 @@ and `src/manifest` (§ The manifest) over it. A port supplies, as newlib's sysca
    `_open`'s `O_` flags, `__YALIBC_CONFIG_STREAM_BUFFER` and `__YALIBC_CONFIG_SINK_BUFFER`, the bytes
    of the streams' buffers and of printf's sink, and `__YALIBC_CYCLES_PER_SECOND`, what `_clock` counts
    in a second. It may define `__YALIBC_MACHINE`, the string `uname` gives as the machine (at most 15
-   characters); without it the machine is empty.
+   characters); without it the machine is empty. It may define `__YALIBC_CONFIG_FD_FLAGS`, how many
+   descriptors, 0 up and at least 3, have their flags kept for `fcntl` (an `int` each); without it,
+   20, `_POSIX_OPEN_MAX`.
 2. **The system stubs** `_read`, `_write`, `_open`, `_close`, `_lseek`, `_isatty`, `_unlink`, `_rename`,
    `_time`, `_clock`, `_exit`, `_abort` and `_sbrk`: a failing one answers −1 with `errno` set
    (`_isatty` answers 0; `_time` and `_clock`, which answer 64-bit values, all ones). The stream
@@ -594,11 +596,22 @@ place:
   checks, each with an error its page lists, never ENOSYS: `dup` and `pipe`, `pipe2` EMFILE (no
   descriptor is free); `dup2` (but for a descriptor onto itself) and `dup3` EBADF (the target is not
   one of the system's descriptors); `ftruncate` EINVAL (a file that cannot be truncated); `truncate`
-  EROFS; `fcntl`'s `F_DUPFD`, `F_DUPFD_CLOEXEC` and `F_DUPFD_CLOFORK` EMFILE, and its `F_GETFD`,
-  `F_SETFD`, `F_GETFL` and `F_SETFL` EINVAL (not commands the system has). A port
+  EROFS; `fcntl`'s `F_DUPFD`, `F_DUPFD_CLOEXEC` and `F_DUPFD_CLOFORK` EMFILE. `fcntl`'s `F_GETFD`,
+  `F_SETFD`, `F_GETFL` and `F_SETFL` work on the flags the library keeps for descriptors 0 to
+  `__YALIBC_CONFIG_FD_FLAGS` − 1 (`__yalibc_fd_flags`): `open`, `openat`, `creat`, `fopen` and
+  `mkostemp` record a new descriptor's access mode, its file status flags (`O_APPEND`, `O_NONBLOCK`,
+  `O_SYNC`, `O_DSYNC`, `O_RSYNC`) and `O_CLOEXEC` and `O_CLOFORK` as `FD_CLOEXEC` and `FD_CLOFORK`,
+  and `close` empties them; descriptors 0, 1 and 2 start open for reading, writing and writing with
+  no flag. `F_SETFD` sets either descriptor flag. `F_SETFL` sets and clears `O_NONBLOCK`, `O_SYNC`,
+  `O_DSYNC` and `O_RSYNC`, each true of a descriptor either way here, but an `O_APPEND` other than
+  the one the descriptor was opened with is EINVAL: `_open` alone was told it, and `write` goes to
+  the stub as it stands. A descriptor past the table, which no opener of the library's gives where
+  the port numbers below it, is EINVAL for the four. A program that opens files links the table
+  and not `fcntl`. A port
   whose system has descriptor flags, duplication, pipes or truncation replaces these by name, and
-  replaces together what shares state: {`dup`, `dup2`, `dup3`, `fcntl`, `pipe`, `pipe2`, and `open`
-  with `openat` where `O_CLOEXEC` and `O_NONBLOCK` are to mean something}; {`ftruncate`, `truncate`};
+  replaces together what shares state: {`dup`, `dup2`, `dup3`, `fcntl`, `pipe`, `pipe2`, `close`,
+  `fopen`, `mkostemp`, `creat`, and `open` with `openat`, with `__yalibc_fd_flags` where its own
+  system keeps the flags}; {`ftruncate`, `truncate`};
   {`fsync`, `fdatasync`, `sync`}; {`lockf` with `fcntl`'s lock commands}. `__yalibc_fd_open(fd)`, 0
   or -1 with EBADF, is how the core's ask whether a descriptor is open (of `_isatty`).
 - **The sockets**, a family a port replaces together, by name: `sys/socket.h`'s `socket`,

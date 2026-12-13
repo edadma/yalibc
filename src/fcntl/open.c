@@ -10,7 +10,9 @@
    O_NONBLOCK, O_SYNC, O_DSYNC and O_RSYNC likewise, since the stub's read and write neither wait on
    another process nor hold bytes back; O_NOFOLLOW is accepted, the stubs having no way to tell a
    symbolic link. O_DIRECTORY fails: no descriptor here is a directory's, so a path that opens is
-   ENOTDIR and is closed again, untouched, and any other keeps the stub's errno. */
+   ENOTDIR and is closed again, untouched, and any other keeps the stub's errno. The new fd's access
+   mode, file status flags and O_CLOEXEC and O_CLOFORK, as FD_CLOEXEC and FD_CLOFORK, are recorded
+   for fcntl (__yalibc_fd_opened). */
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -40,6 +42,6 @@ int open(const char *path, int oflag, ...)
         mode = va_arg(ap, mode_t) & ~__yalibc_umask;
         va_end(ap);
     }
-    oflag &= ~(O_CLOEXEC | O_CLOFORK | O_NOCTTY | O_NOFOLLOW | O_NONBLOCK | O_SYNC | O_DSYNC | O_RSYNC);
-    return _open(path, oflag, mode);
+    return __yalibc_fd_opened(_open(path, oflag & ~(O_CLOEXEC | O_CLOFORK | O_NOCTTY | O_NOFOLLOW | O_NONBLOCK |
+                                                    O_SYNC | O_DSYNC | O_RSYNC), mode), oflag);
 }

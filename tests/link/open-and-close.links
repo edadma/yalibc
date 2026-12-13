@@ -1,0 +1,5 @@
+# open, close and the flags table they share, and not fcntl.
+with src/fcntl/open.c
+with src/unistd/close.c
+with src/fcntl/__yalibc_fd_flags.c
+without src/fcntl/fcntl.c

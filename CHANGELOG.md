@@ -30,7 +30,8 @@ from its own repository (README § Porting).
 - **The "C" locale only**: there are no Unicode width or case tables, so `wcwidth` of an emoji is
   -1 and letters outside ASCII have no case mapping.
 - **`long double` wider than `double`** is not converted by `printf` or `scanf`.
-- **`fcntl`'s `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`** fail with `EINVAL`.
+- **`fcntl`'s `F_SETFL` cannot change `O_APPEND`** from what the descriptor was opened with; it
+  fails with `EINVAL`.
 - **Terminal calls** fail with `ENOTTY` on every descriptor.
 - **`fenv.h`** is minimal (README § fenv.h).
 - **No real threads**: `threads.h` and `pthread.h` run on the one thread; starting another
