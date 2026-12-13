@@ -538,7 +538,7 @@ place:
   their own. **`sigsetjmp`** is the port's, beside `setjmp`: it fills the `jmp_buf` at the head
   of the `sigjmp_buf` its `setjmp.h` defines and jumps to the core's
   `int __yalibc_sigsetjmp(sigjmp_buf env, int savemask)`, which keeps the mask; `siglongjmp` is the
-  core's, over `longjmp`. `sigaltstack` fails with ENOMEM (listed: no alternate stack is large enough) until a port supplies it. A port with
+  core's, over `longjmp`. `sigaltstack` fails with ENOMEM (listed: no alternate stack is large enough), or EINVAL for an `ss_flags` with `SS_ONSTACK` or a bit other than `SS_DISABLE`, until a port supplies it. A port with
   processes replaces **together** `getpid` (1 here), `kill`, `killpg` and `sigqueue`, with the other
   process-id functions.
 - **The process and who it is** have no hook: each function is its own member, answering what is true
@@ -657,7 +657,7 @@ for the others the error that says nothing is there. The families a port replace
 
 | family | the core's answer |
 |---|---|
-| `chdir`, `fchdir`, `getcwd`, with `realpath` of a relative name through `getcwd` | `chdir` ENOENT, `fchdir` ENOTDIR, `getcwd` EACCES |
+| `chdir`, `fchdir`, `getcwd`, with `realpath` of a relative name through `getcwd` | `chdir` ENOENT, `fchdir` ENOTDIR, `getcwd` EACCES, or EINVAL for a size of 0 |
 | `link`, `linkat`, `symlink`, `symlinkat`, with `readlink`, `readlinkat` | EROFS; `readlink` EINVAL or `lstat`'s error |
 | `mkdir`, `mkdirat`, `rmdir` (which `unlinkat` with `AT_REMOVEDIR` calls), `mkdtemp` | EROFS |
 | `mkfifo`, `mkfifoat`, `mknod`, `mknodat` | EROFS |

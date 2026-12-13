@@ -2,7 +2,7 @@
 // file-system status have no stub: each function answers -1 (getcwd and mkdtemp a null pointer) with
 // an errno its POSIX.1-2024 page lists, for a file that is there, one that is not, and a descriptor
 // open or not alike, and writes nothing where it was given a buffer: chdir ENOENT (2), fchdir ENOTDIR
-// (20), getcwd EACCES (13), statvfs ENOENT, fstatvfs EIO (5), and for every call that would write to a
+// (20), getcwd EACCES (13) or EINVAL (22) for a size of 0, statvfs ENOENT, fstatvfs EIO (5), and for every call that would write to a
 // file system EROFS (30), no file system taking a write.
 // Each line: the function, its answer, errno (set to 7 before each call), and for the three with a
 // buffer whether it is untouched.

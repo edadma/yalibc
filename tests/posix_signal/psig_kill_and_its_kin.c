@@ -1,6 +1,7 @@
 // getpid is 1. kill to the process itself — its id, 0, -1, minus its id — delivers as raise does;
 // signal 0 only checks; another process or group is ESRCH, a number that is no signal EINVAL.
-// killpg and pthread_kill (which answers its error) likewise. sigaltstack is ENOMEM (12). sigqueue
+// killpg and pthread_kill (which answers its error) likewise. sigaltstack is ENOMEM (12), or EINVAL
+// (22) for an ss whose ss_flags has SS_ONSTACK or a bit other than SS_DISABLE. sigqueue
 // delivers with SI_QUEUE and its value; while the signal is blocked each sending is queued and
 // delivered oldest first, the lowest signal first, a plain kill beside them adding none; SIGQUEUE_MAX
 // (32) may be queued, one more is EAGAIN; sigwaitinfo takes them in the same order; ignoring the
@@ -20,6 +21,8 @@ int main(void) {
     sigset_t m, p;
     union sigval v;
     siginfo_t si;
+    stack_t ss;
+    static char stk[MINSIGSTKSZ * 4];
     int r, i;
 
     pd(getpid()); nl();
@@ -32,7 +35,11 @@ int main(void) {
     errno = 0;
     pd(pthread_kill(1, SIGUSR1)); pd(pthread_kill(1, 0)); pd(pthread_kill(2, SIGUSR1)); pd(pthread_kill(0, 0));
     pd(pthread_kill(1, 16)); pd(errno); nl();
-    E(sigaltstack(NULL, NULL)); nl();
+    E(sigaltstack(NULL, NULL));
+    ss.ss_sp = stk; ss.ss_size = sizeof stk;
+    ss.ss_flags = 0; E(sigaltstack(&ss, NULL)); ss.ss_flags = SS_DISABLE; E(sigaltstack(&ss, NULL));
+    ss.ss_flags = SS_ONSTACK; E(sigaltstack(&ss, NULL)); ss.ss_flags = 4; E(sigaltstack(&ss, NULL));
+    ss.ss_flags = SS_DISABLE | 4; E(sigaltstack(&ss, NULL)); nl();
 
     a.sa_sigaction = info; a.sa_flags = SA_SIGINFO; sigaction(SIGUSR2, &a, NULL); sigaction(SIGRTMIN, &a, NULL);
     v.sival_int = 7; E(sigqueue(1, SIGUSR2, v)); E(kill(1, SIGUSR2)); nl();

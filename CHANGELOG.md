@@ -9,6 +9,9 @@
   set it.
 - **Known limit**: `F_SETFL` cannot change `O_APPEND` from what the descriptor was opened with; it
   fails with `EINVAL`.
+- **Errors checked against the POSIX.1-2024 lists.** `getcwd` with a size of 0 fails with `EINVAL`
+  (was `EACCES`). `sigaltstack` fails with `EINVAL` (was `ENOMEM`) when `ss_flags` has `SS_ONSTACK`
+  or a bit other than `SS_DISABLE`.
 
 ## 0.1.0 — 2026-12-12
 

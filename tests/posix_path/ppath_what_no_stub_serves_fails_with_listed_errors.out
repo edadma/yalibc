@@ -3,7 +3,7 @@ chdir -1 2 .
 fchdir -1 20 .
 fchdir -1 20 .
 getcwd 0 13 1 .
-getcwd 0 13 1 .
+getcwd 0 22 1 .
 link -1 30 .
 linkat -1 30 .
 symlink -1 30 .
