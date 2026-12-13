@@ -24,6 +24,13 @@ define=-D{name}=1
 targets=armv7-none-eabi armebv7-none-eabi x86_64-linux aarch64-linux i386-linux msp430-none-elf
 elsewhere=clang --target={target} -std=c17 -nostdinc -ffreestanding -fsyntax-only -Wall -Werror -isystem {include} {define} tests/host/va_list.c
 
+# Each preset of presets/ checked: `preset_macros` prints the macros the compiler predefines for the
+# target {target} the preset is named for, and `preset` checks, not compiles, the member {source} for
+# it against headers {include} filled from the preset, {internal} and {define} as for `member`. No
+# words for `preset` is no check.
+preset_macros=clang --target={target} -dM -E -x c /dev/null
+preset=clang --target={target} -std=c17 -nostdinc -ffreestanding -fno-builtin -fsyntax-only -Wall -Werror -isystem {include} {internal} {define} {source}
+
 # The objects {objects} to the archive {archive}.
 archive=ar rcs {archive} {objects}
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Presets for the common target shapes, and a check of every member against each.** `presets/`
+  holds values files for `msp430-none-elf` (16-bit), `armv7-none-eabi` and `i386-linux` (ILP32) and
+  `x86_64-linux` and `aarch64-linux` (LP64), taken from clang's predefined macros for each target.
+  The test runner compiles every member of the core with `-fsyntax-only` against each preset for its
+  target and prints a line for each; the `long double` members of the three targets with a wider
+  `long double` are listed as expected failures in `tests/host/preset-failures`.
 - **`fcntl` answers `F_GETFD`, `F_SETFD`, `F_GETFL` and `F_SETFL`.** The descriptor flags
   (`FD_CLOEXEC`, `FD_CLOFORK`) and the access mode and status flags are recorded when a descriptor
   is opened and cleared when it is closed. Descriptors 0, 1 and 2 start as `O_RDONLY`, `O_WRONLY`

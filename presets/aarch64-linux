@@ -1,0 +1,44 @@
+# The LP64 shape, as clang has it for aarch64-linux: int 32 bits, long and pointers 64, plain char
+# unsigned, wchar_t unsigned int, double binary64 and long double binary128, little-endian. A
+# starting point for a port's `values`, not a port: the port adds CONFIG_HEADER, BUFSIZ, FOPEN_MAX and
+# FILENAME_MAX, which no ABI fixes, and supplies the `long double` members (README.md § Porting).
+# tests/run.sysl compiles every member against it for the target this file is named for.
+INT_BITS=32
+INT16_TYPE=short
+UINT16_TYPE=unsigned short
+INT32_TYPE=int
+UINT32_TYPE=unsigned int
+INTPTR_TYPE=long
+UINTPTR_TYPE=unsigned long
+SIZE_TYPE=unsigned long
+PTRDIFF_TYPE=long
+WCHAR_TYPE=unsigned int
+VA_LIST_TYPE=__builtin_va_list
+SCN16=h
+SCNPTR=l
+PRIPTR=l
+LEN32=
+USHRT_MAX=65535
+INT_MIN=(-2147483647 - 1)
+INT_MAX=2147483647
+UINT_MAX=0xFFFFFFFFu
+UINT16_MAX=65535
+UINT16_C=c
+INT32_MIN=(-2147483647 - 1)
+INT32_MAX=2147483647
+UINT32_MAX=0xFFFFFFFFu
+INT32_C=c
+UINT32_C=c ## U
+LONG_MIN=(-9223372036854775807L - 1)
+LONG_MAX=9223372036854775807L
+ULONG_MAX=0xFFFFFFFFFFFFFFFFuL
+INTPTR_MIN=(-9223372036854775807L - 1)
+INTPTR_MAX=9223372036854775807L
+UINTPTR_MAX=0xFFFFFFFFFFFFFFFFuL
+PTRDIFF_MIN=(-9223372036854775807L - 1)
+PTRDIFF_MAX=9223372036854775807L
+SIZE_MAX=0xFFFFFFFFFFFFFFFFuL
+WCHAR_MIN=0u
+WCHAR_MAX=0xFFFFFFFFu
+WINT_MIN=0u
+WINT_MAX=0xFFFFFFFFu

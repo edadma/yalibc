@@ -26,11 +26,16 @@
 // Three more: `YALIBC_TEST_ONLY`, words of which a program's `<area>/<name>` must contain one to be
 // run (the rest are not counted); `YALIBC_TEST_CFLAGS`, words added to every compilation and link
 // (`--coverage`, say); and `YALIBC_TEST_KEEP`, which keeps the build directory and prints its path.
+//
+// Before the programs it checks every member of the core against each preset of `presets/` for the
+// target the preset is named for (check_presets), whatever `YALIBC_TEST_ONLY` narrows the run to.
 import sysl.buf.{Buf, buf}
 import sysl.env.{get as env_get, get_or as env_get_or}
 import sysl.fs.{copy_dir_all, current_dir, entries, exists, is_dir, make_dir_all, make_temp_dir, read_bytes, read_text, remove_dir_all, write_text}
-import sysl.process.{Status, Stdio, Var, capture}
+import sysl.posix.time.{monotonic}
+import sysl.process.{Child, Status, Stdio, Var, capture, start}
 import sysl.text.{from_utf8_lossy}
+import sysl.time.{whole_millis}
 
 // The port directory the library is built over, and the skip list: `YALIBC_TEST_PORT` and
 // `YALIBC_TEST_SKIP` name others.
@@ -258,8 +263,9 @@ internal_dirs(dir: string = "src") -> Buf[string]
 // The words of `YALIBC_TEST_CFLAGS`, none where it is unset.
 extra_flags() -> Buf[string] = words(env_get_or("YALIBC_TEST_CFLAGS", ""))
 
-// `template` with each `@NAME@` written as its value in `values`, or what is wrong with it.
-filled(name: string, template: string, values: Buf[(string, string)]) -> Result[string, string]
+// `template` with each `@NAME@` written as its value in `values`, the last line of a name where it
+// has several, or what is wrong with it; `source` names the file of the values.
+filled(name: string, template: string, values: Buf[(string, string)], source: string) -> Result[string, string]
     var out = ""
     var rest = template
 
@@ -279,24 +285,23 @@ filled(name: string, template: string, values: Buf[(string, string)]) -> Result[
 
         out = out + rest[0..<open] + (text match
             Some(v) -> v
-            None -> return Err(s"${name}: ${PORT}/values has no @${key}@"))
+            None -> return Err(s"${name}: ${source} has no @${key}@"))
         rest = after[close + 1..]
 
     Ok(out + rest)
 end filled
 
-// yalibc's headers and the port's under `tmp`/include, each template filled from the port's values;
-// the directory, or what is wrong.
-install_headers(tmp: string) -> Result[string, string]
+// yalibc's headers and the port's under `tmp`/include, each template filled from `values`, read from
+// the file `source`; the directory, or what is wrong.
+install_headers(tmp: string, values: Buf[(string, string)], source: string) -> Result[string, string]
     val inc = s"${tmp}/include"
-    val values = settings(s"${PORT}/values")?
 
     for from in ["include", s"${PORT}/include"]
         for f in files_beneath(from)
             val p = s"${inc}/${f}"
 
             make_dir_all(p[0..<p.last_index_of("/").unwrap()]).unwrap()
-            write_text(p, filled(f, read_text(s"${from}/${f}").unwrap(), values)?).unwrap()
+            write_text(p, filled(f, read_text(s"${from}/${f}").unwrap(), values, source)?).unwrap()
     Ok(inc)
 end install_headers
 
@@ -344,11 +349,8 @@ va_list_elsewhere(tools: Buf[(string, string)], inc: string) -> Option[string]
     None
 end va_list_elsewhere
 
-// The archive `name` of `all` under `tmp`, each member compiled once however many archives hold it;
-// or what clang said.
-archive(tools: Buf[(string, string)], tmp: string, inc: string, name: string, all: Buf[Member]) -> Result[string, string]
-    var objects: Buf[string] = buf()
-    var errors: Buf[string] = buf()
+// Every directory of internal headers as the toolchain's `internal` spells one.
+internal_words(tools: Buf[(string, string)]) -> Buf[string]
     var internal: Buf[string] = buf()
 
     for d in internal_dirs()
@@ -356,6 +358,14 @@ archive(tools: Buf[(string, string)], tmp: string, inc: string, name: string, al
 
         subs.push(("dir", one(d)))
         for a in command(tools, "internal", subs) do internal.push(a)
+    internal
+
+// The archive `name` of `all` under `tmp`, each member compiled once however many archives hold it;
+// or what clang said.
+archive(tools: Buf[(string, string)], tmp: string, inc: string, name: string, all: Buf[Member]) -> Result[string, string]
+    var objects: Buf[string] = buf()
+    var errors: Buf[string] = buf()
+    val internal = internal_words(tools)
 
     make_dir_all(s"${tmp}/obj").unwrap()
 
@@ -775,7 +785,7 @@ build(tmp: string, root: string) -> Result[Built, string]
 
     val probe = capture(asked[0], asked.view()[1..], stdin = Stdio.FromPath("/dev/null")).unwrap().text
     val m = manifest()?
-    val inc = install_headers(tmp)?
+    val inc = install_headers(tmp, settings(s"${PORT}/values")?, s"${PORT}/values")?
 
     va_list_elsewhere(tools, inc) match
         Some(e) -> return Err(e)
@@ -798,6 +808,167 @@ build(tmp: string, root: string) -> Result[Built, string]
     held.push((portable_lib, portable))
     held.push((small_lib, small))
     Ok(Built(tools, tmp, inc, services, libraries, held, undefined(probe, "__CHAR_UNSIGNED__"), wide_wchar()?, root))
+
+// The directory of the presets, the values of each common target's ABI, each file named for its
+// target; and the list of the members a preset's check is expected to fail for, one a line as
+// `<preset>[,<preset>...] <member> <reason>`.
+val PRESETS = "presets"
+val PRESET_FAILURES = "tests/host/preset-failures"
+
+// The members a preset's check reads: every member of `src/` the target's macros `probe` leave in,
+// the small tier's beside them; none of the port's own. Where the target's `double` is binary32
+// (`__DBL_MANT_DIG__` 24) the manifest's `binary64` members are left out, as a port leaves them.
+core_members(m: Manifest, probe: string) -> Result[Buf[Member], string]
+    var b: Buf[Member] = buf()
+    val double32 = probe.contains("#define __DBL_MANT_DIG__ 24\n")
+
+    for x in members(m, false, false, probe)?
+        if !x.file.starts_with(s"${PORT}/") && !(double32 && holds(m.binary64, x.name)) then b.push(x)
+    for x in members(m, true, false, probe)?
+        if x.file.starts_with(s"${m.small}/") then b.push(x)
+    Ok(b)
+
+// The expected-failure list's entries, (preset, member, reason), or what is wrong with it, a line for
+// each fault: a line naming no preset of `presets/`, and one giving no member or no reason. A line's
+// first word may name several presets, joined by commas.
+preset_failures() -> Result[Buf[(string, string, string)], string]
+    var listed: Buf[(string, string, string)] = buf()
+
+    if !exists(PRESET_FAILURES) then return Ok(listed)
+
+    var wrong = ""
+    var n: usize = 0
+
+    for line in read_text(PRESET_FAILURES).unwrap().split("\n")
+        val l = line.trim()
+
+        n += 1
+        if l.len == 0 || l.starts_with("#") then continue
+
+        val w = words(l)
+
+        if w.len() < 3 then
+            wrong = wrong + s"${PRESET_FAILURES}:${n}: ${l} has no ${if w.len() == 1 then "member" else "reason"} after it\n"
+            continue
+
+        val after = l[w[0].len..].trim()
+        val why = after[w[1].len..].trim()
+
+        for p in w[0].split(",")
+            if !exists(s"${PRESETS}/${p}") || p.len == 0 then wrong = wrong + s"${PRESET_FAILURES}:${n}: '${p}' is no preset of ${PRESETS}/\n"
+            else listed.push((p, w[1], why))
+
+    if wrong.len > 0 then return Err(wrong.trim())
+    Ok(listed)
+
+// The first `n` lines of `text`.
+first_lines(text: string, n: usize) -> string
+    var b: Buf[string] = buf()
+
+    for l in text.split("\n")
+        if b.len() < n && l.trim().len > 0 then b.push(l)
+    b.join("\n")
+
+// The preset `name` checked: its values over the port's (a value the preset does not give, such as
+// the configuration header or BUFSIZ, is the port's), the headers filled from them under `tmp`, and
+// every member of the core checked, not compiled, for the target the preset is named for, as many at
+// once as the machine has processors. Prints the preset's line and each failure the list does not
+// expect, with the first lines the compiler said; answers the failures, or what is wrong.
+check_preset(tools: Buf[(string, string)], tmp: string, m: Manifest, name: string, listed: Buf[(string, string, string)]) -> Result[usize, string]
+    val began = monotonic()
+    val source = s"${PRESETS}/${name}"
+    var values = settings(s"${PORT}/values")?
+
+    for kv in settings(source)? do values.push(kv)
+
+    val inc = install_headers(s"${tmp}/preset-${name}", values, source)?
+    var target: Buf[(string, Buf[string])] = buf()
+
+    target.push(("target", one(name)))
+
+    val asked = command(tools, "preset_macros", target)
+
+    if asked.is_empty() then return Err("the toolchain's settings have 'preset' and no 'preset_macros'")
+
+    val all = core_members(m, capture(asked[0], asked.view()[1..], stdin = Stdio.FromPath("/dev/null")).unwrap().text)?
+    val internal = internal_words(tools)
+    val width = cpu_count()
+    var bad: Buf[(Member, string)] = buf()
+    var at: usize = 0
+
+    loop
+        if at >= all.len() then break
+
+        val upto = if at + width < all.len() then at + width else all.len()
+        var running: Buf[&Child] = buf()
+
+        for k in at..<upto
+            val x = all[k]
+            var subs: Buf[(string, Buf[string])] = buf()
+            var define: Buf[(string, Buf[string])] = buf()
+
+            define.push(("name", one(x.define)))
+            subs.push(("target", one(name)))
+            subs.push(("include", one(inc)))
+            subs.push(("internal", internal))
+            subs.push(("define", if x.define.len > 0 then command(tools, "define", define) else buf()))
+            subs.push(("source", one(x.file)))
+
+            val line = command(tools, "preset", subs)
+
+            running.push(start(line[0], line.view()[1..], stderr = true, stdin = Stdio.FromPath("/dev/null")).unwrap())
+        for k in at..<upto
+            val r = running[k - at].wait().unwrap()
+
+            if r.status != Status.Exited(0) then bad.push((all[k], r.err.unwrap_or("") + r.text))
+        at = upto
+
+    var failures: usize = 0
+    var expected: usize = 0
+
+    for (x, said) in bad
+        var why = ""
+
+        for (p, member, reason) in listed
+            if p == name && member == x.name then why = reason
+        if why.len > 0 then expected += 1
+        else
+            failures += 1
+            println(s"FAILED preset ${name}: ${x.file}${if x.define.len > 0 then s" as ${x.name}" else ""}:\n${first_lines(said, 8)}")
+
+    for (p, member, _) in listed
+        if p != name then continue
+
+        var failed = false
+        var known = false
+
+        for (x, _) in bad
+            if x.name == member then failed = true
+        for x in all
+            if x.name == member then known = true
+        if !known then
+            failures += 1
+            println(s"FAILED preset ${name}: ${PRESET_FAILURES} lists ${member}, no member of its build")
+        else if !failed then
+            failures += 1
+            println(s"FAILED preset ${name}: ${PRESET_FAILURES} lists ${member}, which compiles; take it off the list")
+
+    println(s"preset ${name}: ${all.len()} members, ${failures} failed, ${expected} expected to fail (${whole_millis(monotonic() - began)} ms)")
+    Ok(failures)
+end check_preset
+
+// Each preset of `presets/` checked (check_preset); the failures. A toolchain with no `preset`
+// setting checks none.
+check_presets(tools: Buf[(string, string)], tmp: string) -> Result[usize, string]
+    if command(tools, "preset", buf()).is_empty() || !is_dir(PRESETS) then return Ok(0)
+
+    val m = manifest()?
+    val listed = preset_failures()?
+    var failures: usize = 0
+
+    for name in sorted_entries(PRESETS)
+        if !name.starts_with(".") then failures += check_preset(tools, tmp, m, name, listed)?
+    Ok(failures)
 
 // The programs of the suite, each `<area>/<name>`, whatever `YALIBC_TEST_ONLY` narrows the run to.
 programs() -> Buf[string]
@@ -871,12 +1042,19 @@ main(args: []string)
     var passed: usize = 0
     var skipped: Buf[string] = buf()
     var refused = false
+    var preset_failed: usize = 0
 
     build(tmp, current_dir().unwrap()) match
         Err(e) ->
             println(e)
             refused = true
         Ok(b) ->
+            check_presets(b.tools, tmp) match
+                Ok(n) -> preset_failed = n
+                Err(e) ->
+                    println(e)
+                    refused = true
+
             val only = words(env_get_or("YALIBC_TEST_ONLY", ""))
             var serial: usize = 0
 
@@ -930,6 +1108,6 @@ main(args: []string)
 
     val detail = if skipped.is_empty() then "" else s" (${tally(skipped)})"
 
-    println(s"yalibc tests: ${passed + failed + skipped.len()} programs, ${passed} passed, ${failed} failed, ${skipped.len()} skipped${detail}")
+    println(s"yalibc tests: ${passed + failed + skipped.len()} programs, ${passed} passed, ${failed} failed, ${skipped.len()} skipped${detail}; ${preset_failed} preset failures")
     flush()
-    exit(if failed > 0 || refused then 1 else 0)
+    exit(if failed > 0 || preset_failed > 0 || refused then 1 else 0)

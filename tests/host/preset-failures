@@ -1,0 +1,96 @@
+# The members tests/run.sysl's check of the presets is expected to fail for, one a line:
+# `<preset>[,<preset>...] <member> <reason>`. The runner refuses a line naming no preset of presets/
+# or giving no reason, and fails an entry whose member compiles or is no member of the preset's build.
+#
+# x86_64-linux and i386-linux have the x87's 80-bit long double and aarch64-linux binary128, so each
+# `long double` member of the core stops with the static assertion README.md § Porting describes. A
+# port for such a target supplies its own member for each name the core cannot build (`supplied`);
+# for four, a supplied member does not answer it, the core having no conversion or classification of
+# a wider long double (`unanswered`).
+x86_64-linux,aarch64-linux,i386-linux cabsl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cacoshl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cacosl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cargl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux casinhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux casinl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux catanhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux catanl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ccoshl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ccosl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cexpl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cimagl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux clogl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux conjl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cpowl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cprojl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux creall.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux csinhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux csinl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux csqrtl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ctanhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ctanl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux acoshl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux acosl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux asinhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux asinl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux atan2l.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux atanhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux atanl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cbrtl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ceill.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux copysignl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux coshl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux cosl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux erfcl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux erfl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux exp2l.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux expl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux expm1l.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux fabsl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux fdiml.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux floorl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux fmal.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux fmaxl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux fminl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux fmodl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux frexpl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux hypotl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ilogbl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux ldexpl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux lgammal.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux llrintl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux llroundl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux log10l.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux log1pl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux log2l.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux logbl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux logl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux lrintl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux lroundl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux modfl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux nanl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux nearbyintl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux nextafterl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux nexttoward.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux nexttowardf.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux nexttowardl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux powl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux remainderl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux remquol.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux rintl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux roundl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux scalblnl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux scalbnl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux sinhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux sinl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux sqrtl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux tanhl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux tanl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux tgammal.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux truncl.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux strtold.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux wcstold.c supplied: long double is wider than double
+x86_64-linux,aarch64-linux,i386-linux __yalibc_fpclassify.c unanswered: no classification of a wider long double
+x86_64-linux,aarch64-linux,i386-linux __yalibc_format_float.c unanswered: printf converts no wider long double (L)
+x86_64-linux,aarch64-linux,i386-linux __yalibc_scan_float.c unanswered: scanf converts no wider long double (L)
+x86_64-linux,aarch64-linux,i386-linux __yalibc_wscan_float.c unanswered: wscanf converts no wider long double (L)

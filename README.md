@@ -488,6 +488,16 @@ and `src/manifest` (§ The manifest) over it. A port supplies, as newlib's sysca
    and return address as they came, to the core's `__yalibc_sigsetjmp` (Signals, below).
 5. **The header templates' values** and the configuration header.
 
+**`presets/` holds a starting point for the values**, one file for each common target shape, named for
+the clang target whose ABI it copies: `msp430-none-elf` (int 16 bits, long 32, pointers 16),
+`armv7-none-eabi` and `i386-linux` (ILP32), and `x86_64-linux` and `aarch64-linux` (LP64), each with
+that target's plain `char` and `wchar_t` signedness and limits. A preset gives what the ABI fixes; a
+port adds `CONFIG_HEADER`, `BUFSIZ`, `FOPEN_MAX` and `FILENAME_MAX`. `tests/run.sysl` checks every
+member of the core against each preset for its target (`tests/README.md` § Running the suite);
+on `x86_64-linux`, `i386-linux` and `aarch64-linux`, whose `long double` is wider, the 87 `long double`
+members stop with the assertion below and are listed in `tests/host/preset-failures`. Big-endian
+targets have no preset: the math core indexes a float's bytes least significant first.
+
 The core takes `long double` to have `double`'s format (`float.h`'s `LDBL_` values are its `DBL_`
 ones), so a port writes none of the functions that are another under a second name: each is a member
 of the core's, one a name, that calls the function it equals, and a program links only those it

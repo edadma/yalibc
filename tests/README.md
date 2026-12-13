@@ -135,8 +135,19 @@ It builds the whole library for the host — from the layout of `src/` and `src/
 (`README.md` § The manifest), over the port directory `tests/host/port/` — and runs every program
 under `tests/` natively, each with its sidecars honoured. It prints each failure (the program, the
 first line that differs, what it printed and what it was to print), each program it did not run with
-the reason, then one line, `yalibc tests: N programs, P passed, F failed, S skipped (…)`, and exits 1
-where any failed or the suite is refused.
+the reason, then one line, `yalibc tests: N programs, P passed, F failed, S skipped (…); K preset
+failures`, and exits 1 where any failed or the suite is refused.
+
+**The presets.** Before it runs a program, whatever `YALIBC_TEST_ONLY` narrows the run to, the runner
+checks every member of the core against each preset of `presets/` (`README.md` § Porting): the
+headers filled from the preset's values over the port's, and each member compiled with
+`-fsyntax-only` for the target the preset is named for (the toolchain's `preset` and
+`preset_macros`), as many at once as the machine has processors. It prints a line for each preset —
+`preset <name>: M members, F failed, E expected to fail (T ms)` — and each failure with the first
+lines the compiler said; each failure counts in `K`. `tests/host/preset-failures` lists the members a
+preset is expected to fail for, `<preset>[,<preset>…] <member> <reason>`; a line naming no preset or
+giving no reason refuses the suite, and an entry whose member compiles, or is no member of the
+preset's build, is a failure. A toolchain with no `preset` setting checks none.
 
 **What the host covers.** The host has one configuration: `int` 32 bits, `double` binary64, plain
 `char` as the host has it. So a program is held to `<name>.int32.out` where the pair exists (and to
@@ -164,6 +175,7 @@ The pieces, each in a file of its own so that another target or compiler supplie
 | `tests/host/toolchain` | every word that is the compiler's, archiver's or linker's: the commands, the flags, how an include directory and a macro are spelled, how an object, an archive and an executable are made. `YALIBC_TEST_TOOLCHAIN` names another such file |
 | `tests/host/va_list.c` | not a program: the headers that define `va_list` in each order and a use of it, which the runner has the toolchain check (`targets`, `elsewhere`) for targets whose `va_list` is a pointer, a structure and an array before it builds the library |
 | `tests/host/skip` | the programs not run on the host, with reasons |
+| `tests/host/preset-failures` | the members each preset's check is expected to fail for, with reasons |
 
 `YALIBC_TEST_ONLY` holds words of which a program's `<area>/<name>` must contain one to be run;
 `YALIBC_TEST_CFLAGS` adds its words to every compilation and link, and `YALIBC_TEST_KEEP` keeps the
