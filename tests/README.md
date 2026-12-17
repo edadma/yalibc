@@ -18,6 +18,7 @@ A program may have, beside it:
 | `<name>.exit` | its exit status, a decimal number on one line; with no file it is 0. A program ended by `abort()` (a failing `assert` among them) has status 134, 128 + SIGABRT, as a shell reports it, so an abort never passes for a return of 0 |
 | `<name>.in` | what it reads from stdin; with no file stdin is empty |
 | `<name>.double32.out` | what it prints when `double` is IEEE binary32 as well as when it is binary64; a toolchain with a binary32 `double` runs it that way too. Given alone, with no `.out` of any kind, it marks a program only a binary32 `double` runs as it means (one printing what binary32 alone rounds to), which runs that way alone |
+| `<name>.ldbl128.out` | what it prints where `long double` is IEEE binary128 and the port's configuration header defines `__YALIBC_LDBL_BINARY128` (`README.md` § Porting); it takes the place of the `.out` there. Given alone, it marks a program only such a target runs, as the `pfq_`, `stq_`, `scq_` and `mth_ldbl128_` programs that `tests/gen/ldbl128.sysl` writes are |
 | `<name>.signed-char.out` | what it prints when plain `char` is signed; a toolchain that can sign plain `char` runs it that way too |
 | `<name>.wchar32.out` | what it prints where `wchar_t` holds more than 16 bits (`WCHAR_MAX` past 0xFFFF), so a multibyte character is up to four bytes and a character past U+FFFF converts; it stands beside the expectation of a 16-bit `wchar_t` (`<name>.out`, or the `int` pair) and takes its place on such a target. It comes before `<name>.signed-char.out` and the `int` pair, and after `<name>.host.out` |
 | `<name>.time` | the calendar time `time()` answers, in seconds since the Epoch |
@@ -99,6 +100,7 @@ the default (`strtod.sysl` and `printf_float.sysl` mark their hardest programs t
 | `gen/small.sysl` | `small/`, each program with a `.build` naming `math-small` |
 | `gen/complex.sysl` | `complex/`'s `cx_acc_` programs: each vector's exact result (binary floating point of 320 bits over `BigInt`), rounded to the type with what is left over, so each program measures its error and holds it to D11's bound (README.md § complex.h) |
 | `gen/bessel.sysl` | `bessel/` (the exact tier's vectors shared out over `bes_exact_j_`, `_y_` and `_n_` programs short enough for a slow target's runner, the small tier's `bes_small_` with a `.build` naming `math-small`, the float ones' `bes_float_`): each vector's exact value (fixed point of 720 bits over `BigInt`, by formulas that are not the library's), rounded to the type with what is left over, so each program measures its error and holds it to its bound (README.md § Bessel functions) |
+| `gen/ldbl128.sysl` | the binary128 `long double` programs, each with a `.ldbl128.out` alone: `printf_float/`'s `pfq_` (`%L` conversions), `strtod/`'s `stq_` (`strtold` and `wcstold`), `scanf/`'s `scq_` and `math/`'s `mth_ldbl128_` (classification): every value's exact digits and every string's exact value over `BigInt`, rounded to nearest with ties to even |
 | `gen/rand.sysl` | the `.out` of `stdlib/`'s `rand` and `srand` programs and `posix_stdlib/`'s `rand_r`, 48-bit generator and `random` programs (`random`'s sequence is not POSIX's to fix: it is computed there a second way, from the generator's description) |
 
 To regenerate, run the oracle from yalibc's root, `sysl run tests/gen/<oracle>.sysl`, and commit what
@@ -140,7 +142,9 @@ failures`, and exits 1 where any failed or the suite is refused.
 
 **The presets.** Before it runs a program, whatever `YALIBC_TEST_ONLY` narrows the run to, the runner
 checks every member of the core against each preset of `presets/` (`README.md` § Porting): the
-headers filled from the preset's values over the port's, and each member compiled with
+headers filled from the preset's values over the port's, with the configuration headers of
+`presets/include/` beside them for a preset that names one (`aarch64-none-elf`'s turns the binary128
+`long double` on, so its check compiles that code), and each member compiled with
 `-fsyntax-only` for the target the preset is named for (the toolchain's `preset` and
 `preset_macros`), as many at once as the machine has processors. It prints a line for each preset —
 `preset <name>: M members, F failed, E expected to fail (T ms)` — and each failure with the first
@@ -158,8 +162,9 @@ an answer must differ on the host. It makes the
 builds `default`, `portable` (the same archive, the host port supplying no member in the core's
 place) and `math-small`.
 
-**What it cannot.** A 16-bit `int` (`.int16.out`, `.int16.nocompile`) and a binary32 `double`
-(`.double32.out`): a program with a `.double32.out` alone is skipped and counted. `long` is 64 bits
+**What it cannot.** A 16-bit `int` (`.int16.out`, `.int16.nocompile`), a binary32 `double`
+(`.double32.out`) and a binary128 `long double` (`.ldbl128.out`): a program with a `.double32.out`
+or a `.ldbl128.out` alone is skipped and counted. `long` is 64 bits
 and pointers, `size_t` and `wchar_t` are wider than the expectations were first written for, so the
 programs that print such a size or range are named in `tests/host/skip`, one a line with the reason;
 their expectations stay as they are and the runner prints each as skipped. A line whose first word
