@@ -1,5 +1,5 @@
-/* __yalibc_signbit: signbit of a double or a long double, 1 when its sign bit is set, NaNs and zeros
-   included (C99 §7.12.3.6). */
+/* __yalibc_signbit: signbit of a double, and of a long double where it has double's format, 1 when its
+   sign bit is set, NaNs and zeros included (C99 §7.12.3.6). */
 #include <math.h>
 #include "__fp.h"
 
