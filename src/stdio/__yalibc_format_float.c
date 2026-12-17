@@ -16,22 +16,53 @@ __format calls it through __yalibc_float_hook, so only a program
    Built for a binary32 `double` the argument is a binary32, read from its own bits into a 32-bit significand:
    at most 112 significant digits (2^-149 times 2^23 - 1) and an integer at most 39, in the 128-byte
    area; a writes its 23 fraction bits and a zero as six hexadecimal digits, as a binary32 widened to a
-   double prints. */
+   double prints.
+
+   Compiled again with __YALIBC_LDBL_BUILD defined, where the configuration header defines
+   __YALIBC_LDBL_BINARY128, it is __yalibc_format_floatl, the L conversions of a binary128 long double,
+   which __format reaches through __yalibc_floatl_hook as it reaches this one through
+   __yalibc_float_hook: the same algorithm over the 113-bit significand read from the bits in an
+   unsigned __int128, at most 11,563 significant digits and an integer at most 4,933, in
+   __yalibc_fpworkl's 11,584 bytes (__ldbl.h); a writes 28 hexadecimal digits. No long double is
+   converted, and the double formatter then reads no long double. Where the switch is off this build is
+   nothing. */
 #include <float.h>
 #include <stdarg.h>
 #include "__stdio.h"
 #include "__fp.h"
+#include "__ldbl.h"
 
-/* An L argument is converted to double (to float where double is binary32) and written as one, which
-   is its value only where long double has double's format. */
+#if !defined(__YALIBC_LDBL_BUILD) || __YALIBC_LDBL_BINARY128
+
+/* Without the switch an L argument is converted to double (to float where double is binary32) and
+   written as one, which is its value only where long double has double's format; with it an L
+   argument is __yalibc_format_floatl's alone. */
+#if !__YALIBC_LDBL_BINARY128
 _Static_assert(LDBL_MANT_DIG == DBL_MANT_DIG && LDBL_MAX_EXP == DBL_MAX_EXP && LDBL_MIN_EXP == DBL_MIN_EXP,
-               "this port's long double is wider than double: the core's printf does not yet convert a wider long double (L)");
+               "this port's long double is wider than double: where it is binary128, define __YALIBC_LDBL_BINARY128 in the configuration header; the core's printf converts no other wider long double (L)");
+#endif
 
+#ifdef __YALIBC_LDBL_BUILD
+#define dig __yalibc_fpworkl
+#define LIMBS __YALIBC_LLIMBS
+#define FORMAT_FLOAT __yalibc_format_floatl
+#else
 #define dig __yalibc_fpwork
+#define LIMBS __YALIBC_LIMBS
+#define FORMAT_FLOAT __yalibc_format_float
+#endif
 
 /* The significand's type and its top bit; for a, the fraction field as m holds it, its width FB in
    bits (HEX hexadecimal digits), the leading bit above it, and the exponent bias. */
-#if __SIZEOF_DOUBLE__ == 4
+#ifdef __YALIBC_LDBL_BUILD
+typedef __yalibc_u128 sig;
+#define TOP 127
+#define FB __YALIBC_LFRAC
+#define HEX (__YALIBC_LFRAC / 4)
+#define FRAC __YALIBC_LFRACMASK
+#define HIDDEN __YALIBC_LHIDDEN
+#define BIAS __YALIBC_LBIAS
+#elif __SIZEOF_DOUBLE__ == 4
 typedef __yalibc_u32 sig;
 #define TOP 31
 #define FB 24
@@ -132,7 +163,7 @@ static void expand(sig m, int e)
     while (!((m >> b) & 1))
         b--;
     dec.at = dig;
-    dec.limb = (unsigned short *)(dig + __YALIBC_LIMBS);
+    dec.limb = (unsigned short *)(dig + LIMBS);
     dec.limbs = 0;
     for (; b >= 0; b--)
         twice((unsigned)(m >> b) & 1);
@@ -201,9 +232,11 @@ static char *exponent(char *end, int k)
     return end;
 }
 
-int __yalibc_format_float(int c, unsigned flags, int width, int prec, __yalibc_va_list *ap, int ldbl, __yalibc_put_n *put_n)
+int FORMAT_FLOAT(int c, unsigned flags, int width, int prec, __yalibc_va_list *ap, int ldbl, __yalibc_put_n *put_n)
 {
-#if __SIZEOF_DOUBLE__ == 4
+#ifdef __YALIBC_LDBL_BUILD
+    union __yalibc_ldbits v;
+#elif __SIZEOF_DOUBLE__ == 4
     union __yalibc_fbits v;
 #else
     union __yalibc_dbits v;
@@ -217,7 +250,13 @@ int __yalibc_format_float(int c, unsigned flags, int width, int prec, __yalibc_v
     int field, e, len, pad, pre = 0, dot, x, i, k, from, to, lead, n, point;
     int finite;
 
-#if __SIZEOF_DOUBLE__ == 4
+#ifdef __YALIBC_LDBL_BUILD
+    v.q = va_arg(*ap, long double);
+    sign = v.u >> __YALIBC_LSIGN ? '-' : flags & __YALIBC_PLUS ? '+' : flags & __YALIBC_SPACE ? ' ' : 0;
+    field = __YALIBC_LFIELD(v.u);
+    m = v.u & FRAC;
+    finite = field != __YALIBC_LEXPMAX;
+#elif __SIZEOF_DOUBLE__ == 4
     /* A binary32: m is the fraction field shifted up a bit, a whole number of hexadecimal digits. */
     if (ldbl)
         v.f = (float)va_arg(*ap, long double);
@@ -228,10 +267,14 @@ int __yalibc_format_float(int c, unsigned flags, int width, int prec, __yalibc_v
     m = (v.u & 0x7FFFFFul) << 1;
     finite = field != 0xFF;
 #else
+#if __YALIBC_LDBL_BINARY128
+    v.d = va_arg(*ap, double);
+#else
     if (ldbl)
         v.d = (double)va_arg(*ap, long double);
     else
         v.d = va_arg(*ap, double);
+#endif
     sign = v.b[7] & 0x80 ? '-' : flags & __YALIBC_PLUS ? '+' : flags & __YALIBC_SPACE ? ' ' : 0;
     field = __YALIBC_DFIELD(v.u);
     m = v.u & __YALIBC_DFRAC;
@@ -289,7 +332,10 @@ int __yalibc_format_float(int c, unsigned flags, int width, int prec, __yalibc_v
         dec.n = 0;
         dec.point = 1;
         if (field || m) {
-#if __SIZEOF_DOUBLE__ == 4
+#ifdef __YALIBC_LDBL_BUILD
+            m = __yalibc_unpackl(v.u, &e);
+            expand(m, e);
+#elif __SIZEOF_DOUBLE__ == 4
             /* A normal value is (2^24 + m) · 2^(field - 151), a subnormal m · 2^-150. */
             expand(field ? m | HIDDEN : m, field ? field - 151 : -150);
 #else
@@ -392,3 +438,5 @@ int __yalibc_format_float(int c, unsigned flags, int width, int prec, __yalibc_v
     put_n(" ", pad, 0);
     return 0;
 }
+
+#endif
