@@ -27,7 +27,8 @@ is linked with `-e ___yalibc_host_start`, so what `main` returns goes to yalibc'
 flushes yalibc's streams, and not to the host's.
 
 This holds on macOS. On Linux a shared object's references are bound to the program's definitions
-first, so the services there need raw system calls or a static link; the port is not built for it.
+first, so the services there make raw system calls in a static link: `tests/linux/port/` is that
+port, for aarch64.
 
 ## What a test controls
 

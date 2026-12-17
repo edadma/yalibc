@@ -20,6 +20,7 @@ A program may have, beside it:
 | `<name>.double32.out` | what it prints when `double` is IEEE binary32 as well as when it is binary64; a toolchain with a binary32 `double` runs it that way too. Given alone, with no `.out` of any kind, it marks a program only a binary32 `double` runs as it means (one printing what binary32 alone rounds to), which runs that way alone |
 | `<name>.signed-char.out` | what it prints when plain `char` is signed; a toolchain that can sign plain `char` runs it that way too |
 | `<name>.wchar32.out` | what it prints where `wchar_t` holds more than 16 bits (`WCHAR_MAX` past 0xFFFF), so a multibyte character is up to four bytes and a character past U+FFFF converts; it stands beside the expectation of a 16-bit `wchar_t` (`<name>.out`, or the `int` pair) and takes its place on such a target. It comes before `<name>.signed-char.out` and the `int` pair, and after `<name>.host.out` |
+| `<name>.ldbl128.out` | what it prints where `long double` is IEEE binary128 (`__LDBL_MANT_DIG__` 113), where that differs from a `long double` of `double`'s format; it takes the place of the other expectations on such a target as `<name>.wchar32.out` does, and comes before it, after `<name>.host.out`. Given alone, with no `.out` of any kind, it marks a program only a binary128 `long double` runs as it means, which runs that way alone |
 | `<name>.time` | the calendar time `time()` answers, in seconds since the Epoch |
 | `<name>.err` | exactly what it writes on stderr; with no file, nothing |
 | `<name>.merged.out` | exactly what it writes on stdout and stderr together, in the order the bytes were written; it takes the place of `<name>.out` and `<name>.err`, for a program whose point is how the two streams interleave |
@@ -120,7 +121,7 @@ width's `.out` beside its own `.nocompile`, an expected output beside a `.nocomp
 beside an `.out` or an `.err`, a `.ttys` naming anything but a standard stream, a `.build` naming no
 build, one of no such name or one twice, `math-small` beside a `.double32.out`, a `.signed-char.out`
 beside a `.double32.out` alone, a `.wchar32.out` beside a `.merged.out` or with no expectation of a
-16-bit `wchar_t` beside it, an expectation, a
+16-bit `wchar_t` beside it, an `.ldbl128.out` beside a `.merged.out`, an expectation, a
 `.files/` or an `.after/` with no program beside it, and a file of any other kind.
 
 ## Running the suite
@@ -158,8 +159,9 @@ an answer must differ on the host. It makes the
 builds `default`, `portable` (the same archive, the host port supplying no member in the core's
 place) and `math-small`.
 
-**What it cannot.** A 16-bit `int` (`.int16.out`, `.int16.nocompile`) and a binary32 `double`
-(`.double32.out`): a program with a `.double32.out` alone is skipped and counted. `long` is 64 bits
+**What it cannot.** A 16-bit `int` (`.int16.out`, `.int16.nocompile`), a binary32 `double`
+(`.double32.out`) and a binary128 `long double` (`.ldbl128.out`): a program with a `.double32.out`
+alone is skipped and counted, and so is one with an `.ldbl128.out` alone. `long` is 64 bits
 and pointers, `size_t` and `wchar_t` are wider than the expectations were first written for, so the
 programs that print such a size or range are named in `tests/host/skip`, one a line with the reason;
 their expectations stay as they are and the runner prints each as skipped. A line whose first word
@@ -182,11 +184,43 @@ The pieces, each in a file of its own so that another target or compiler supplie
 build directory and prints its path — so `YALIBC_TEST_KEEP=1 YALIBC_TEST_CFLAGS=--coverage` leaves each
 member's coverage files under `obj/`.
 
+## Running the suite on aarch64 Linux
+
+The host's `long double` has `double`'s format; aarch64 Linux's is binary128. The same runner holds
+the suite to that target from a Mac, building every program there and running each in a Docker
+container on an aarch64 machine, over pieces of the kinds above:
+
+| file | what it holds |
+|---|---|
+| `tests/linux/port/` | the port directory: the host port's stubs over the system calls themselves, each program linked statically with no C library beneath yalibc; its `README.md` says how |
+| `tests/linux/toolchain` | Homebrew LLVM's clang for `--target=aarch64-linux-gnu`, `ld.lld`, `llvm-ar` and `llvm-nm`, and `run`, which runs each program through `tests/linux/exec.sh` |
+| `tests/linux/exec.sh` | runs a program in the container `yalibc-aarch64` (`debian:stable-slim`, `$HOME` mounted at its own path), starting it, or making it, where it is not running: stdin, stdout and stderr pass through, the program's environment is the runner's `YALIBC_TEST_` variables alone, and a program ended by a signal is reported as the host's is |
+| `tests/linux/skip` | the programs not run there, with reasons |
+
+It needs Homebrew's `llvm` and `lld`, and Docker answering (`colima start` on an Apple machine, whose
+virtual machine is aarch64). The build directory is the runner's temporary one, and the container
+sees only what is beneath `$HOME`, so `TMPDIR` names a directory there:
+
+```
+mkdir -p ~/.cache/yalibc-tmp
+env TMPDIR=$HOME/.cache/yalibc-tmp YALIBC_TEST_PORT=tests/linux/port \
+    YALIBC_TEST_TOOLCHAIN=tests/linux/toolchain YALIBC_TEST_SKIP=tests/linux/skip sysl run tests/run.sysl
+```
+
+The configuration is the host's but for plain `char` and `wchar_t`, both unsigned, and `long double`,
+binary128: a program is held to `<name>.ldbl128.out` before the expectations of a narrower
+`long double`, and one with an `.ldbl128.out` alone runs. The toolchain checks neither `va_list` nor
+the presets, which the host's run does for every target. The core's `long double` members stop the
+build on this target (`tests/host/preset-failures`) until it converts and computes a binary128
+`long double` itself; and the program is linked with no runtime of the compiler's, which a program's
+own binary128 arithmetic calls (`__addtf3`, `__multf3`, …) and Homebrew's LLVM does not ship for
+aarch64 Linux.
+
 ## The host's areas
 
 Six areas need what a port's compiler or target may not have; no file marks them, and
 `tests/run.sysl` runs them with every other, over the whole library. A port's runner whose compiler
-or target differs leaves them out (and `host/`):
+or target differs leaves them out (and `host/` and `linux/`):
 
 | Area | Needs |
 |---|---|
