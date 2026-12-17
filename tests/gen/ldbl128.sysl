@@ -1,12 +1,15 @@
-// The oracle of the conversions of a binary128 long double: writes the programs under
-// `tests/printf_float/` (`pfq_`), `tests/strtod/` (`stq_`), `tests/scanf/` (`scq_`) and `tests/math/`
-// (`mth_ldbl128_`), each with only a `.ldbl128.out`, what it prints where long double is IEEE
-// binary128 (`__YALIBC_LDBL_BINARY128`, README.md § Porting); a target whose long double is binary64
-// skips them. Every expected line is computed here, not by yalibc and not by a host C library: a value
-// is m · 2^e from its bits, its decimal digits are the integer m · 5^-e (or m · 2^e) in sysl's
-// BigInt, and they are rounded to nearest with ties to even as C99 §7.19.6.1 places the rounding; a
-// decimal or hexadecimal string is the exact fraction it spells, divided out and rounded once to the
-// nearest binary128, ties to even. Run it from yalibc's root: `sysl run tests/gen/ldbl128.sysl`
+// The oracle of a binary128 long double's conversions and math functions: writes the programs under
+// `tests/printf_float/` (`pfq_`), `tests/strtod/` (`stq_`), `tests/scanf/` (`scq_`), `tests/math/`
+// (`mth_ldbl128_`) and `tests/complex/` (`cx_ldbl128_`), each with only a `.ldbl128.out`, what it
+// prints where long double is IEEE binary128 (`__YALIBC_LDBL_BINARY128` and
+// `__YALIBC_LDBL_MATH_DOUBLE`, README.md § Porting); a target whose long double is binary64 skips
+// them. Every expected line is computed here, not by yalibc and not by a host C library: a value is m
+// · 2^e from its bits, its decimal digits are the integer m · 5^-e (or m · 2^e) in sysl's BigInt, and
+// they are rounded to nearest with ties to even as C99 §7.19.6.1 places the rounding; a decimal or
+// hexadecimal string is the exact fraction it spells, divided out and rounded once to the nearest
+// binary128, ties to even; the exact math functions' results are exact rationals over BigInt rounded
+// the same way once, and the functions through double are held to references exact here or to
+// identities. Run it from yalibc's root: `sysl run tests/gen/ldbl128.sysl`
 // (`tests/README.md`).
 import sysl.buf.{Buf, buf}
 import sysl.fs.write_text
@@ -1487,6 +1490,24 @@ mth_ldbl128_through_double_range()
         "1 0 1 0 1 0 1 0 1 0 1 0 1 R 1 0 1 0 1 0 1 0 1 R \n")
 end mth_ldbl128_through_double_range
 
+// creall, cimagl, conjl and cprojl take a long double complex apart and put it together by its parts'
+// bits (C99 §7.3.9, G.6): cproj is the value itself unless a part is infinite, then +inf with the
+// imaginary part's sign on a zero, a NaN part then included.
+cx_ldbl128_parts()
+    val parts = [q(0, 0, 0), q(1, 0, 0), least, ONE_BITS, of("-2.5"), greatest, INF, q(1, EMAX, 0), QNAN, q(1, EMAX, QUIET | 3)]
+    var body = prelude + "#include <complex.h>\nint main(void) {\n    union { long double complex z; long double p[2]; } u, w;\n"
+    var want = ""
+
+    for re in parts
+        for im in parts
+            val infinite = (field_of(re) == EMAX && frac_of(re) == 0) || (field_of(im) == EMAX && frac_of(im) == 0)
+            val projected = if infinite then (INF, im & SIGN) else (re, im)
+
+            body = body + s"    u.p[0] = ${lit(re)}; u.p[1] = ${lit(im)}; hq(creall(u.z)); hq(cimagl(u.z)); w.z = conjl(u.z); hq(w.p[0]); hq(w.p[1]); w.z = cprojl(u.z); hq(w.p[0]); hq(w.p[1]); nl();\n"
+            want = want + hex_bits(re) + hex_bits(im) + hex_bits(re) + hex_bits(im ^ SIGN) + hex_bits(projected.0) + hex_bits(projected.1) + "\n"
+    expect(body + "    return 0;\n}\n", want)
+end cx_ldbl128_parts
+
 // -- the programs ---------------------------------------------------------------------------------
 
 pfq_conversions_flags_widths_and_precisions()
@@ -1537,3 +1558,5 @@ mth_ldbl128_frexp_ldexp_logb()
 test("math", "mth_ldbl128_frexp_ldexp_logb")
 mth_ldbl128_through_double_range()
 test("math", "mth_ldbl128_through_double_range")
+cx_ldbl128_parts()
+test("complex", "cx_ldbl128_parts")
