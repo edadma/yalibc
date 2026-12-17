@@ -3,6 +3,7 @@
    (an infinity too), with ERANGE; a NaN gives 0 and EDOM. */
 #include <math.h>
 #include <errno.h>
+#include <limits.h>
 #include "__math.h"
 
 long lroundf(float x)
@@ -11,7 +12,7 @@ long lroundf(float x)
 
     if (r != r)
         errno = EDOM;
-    else if (r < -2147483648.0f || r >= 2147483648.0f)
+    else if (r < (float)LONG_MIN || r >= -(float)LONG_MIN)
         errno = ERANGE;
     return (long)r;
 }

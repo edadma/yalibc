@@ -2,6 +2,7 @@
    is the conversion's, saturated, with ERANGE; a NaN gives 0 and EDOM. */
 #include <math.h>
 #include <errno.h>
+#include <limits.h>
 
 long lrint(double x)
 {
@@ -9,7 +10,7 @@ long lrint(double x)
 
     if (r != r)
         errno = EDOM;
-    else if (r < -2147483648.0 || r >= 2147483648.0)
+    else if (r < (double)LONG_MIN || r >= -(double)LONG_MIN)
         errno = ERANGE;
     return (long)r;
 }

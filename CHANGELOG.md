@@ -13,6 +13,8 @@
   states the limits). Without the switches every member is as before. The `aarch64-none-elf` preset
   turns both on and compiles every member; `tests/linux/` runs the suite on aarch64 Linux, whose
   `long double` is binary128, against `.ldbl128.out` expectations computed by `tests/gen/ldbl128.sysl`.
+- **`lround`, `lrint`, `lroundf` and `lrintf` take `long`'s own range.** They were a range error from
+  2^31 whatever the width of `long`; they now are only past `LONG_MIN`'s magnitude.
 - **Presets for the common target shapes, and a check of every member against each.** `presets/`
   holds values files for `msp430-none-elf` (16-bit), `armv7-none-eabi` and `i386-linux` (ILP32) and
   `x86_64-linux` and `aarch64-linux` (LP64), taken from clang's predefined macros for each target.

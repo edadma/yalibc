@@ -3,6 +3,7 @@
    EDOM. */
 #include <math.h>
 #include <errno.h>
+#include <limits.h>
 
 long lround(double x)
 {
@@ -10,7 +11,7 @@ long lround(double x)
 
     if (r != r)
         errno = EDOM;
-    else if (r < -2147483648.0 || r >= 2147483648.0)
+    else if (r < (double)LONG_MIN || r >= -(double)LONG_MIN)
         errno = ERANGE;
     return (long)r;
 }
