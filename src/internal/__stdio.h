@@ -156,6 +156,12 @@ __yalibc_conv __yalibc_format_float;
    pulls the formatter in (README.md § Porting;__yalibc_float_hook.c is the portable definition). */
 extern __yalibc_conv *const __yalibc_float_hook;
 
+/* Where the configuration header defines __YALIBC_LDBL_BINARY128, the same for the conversions of a
+   binary128 long double (L), __yalibc_format_float.c built again (__yalibc_floatl_hook.c is the
+   portable definition). */
+__yalibc_conv __yalibc_format_floatl;
+extern __yalibc_conv *const __yalibc_floatl_hook;
+
 /* What the scanf family reads: the stream `file`, or when it is null
    the string at `s`, whose NUL is its end of file; `left`, the characters the directive being executed
    may still read; and `count`, the characters read so far, which %n stores. */

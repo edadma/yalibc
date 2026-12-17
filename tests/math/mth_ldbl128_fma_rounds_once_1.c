@@ -1,0 +1,44 @@
+#include "test.h"
+#include <errno.h>
+static long double lb(uint64_t hi, uint64_t lo) { union { long double q; uint64_t w[2]; } x; x.w[0] = lo; x.w[1] = hi; return x.q; }
+static void hq(long double v) { union { long double q; uint64_t w[2]; } x; x.q = v; printf("%016llx%016llx ", (unsigned long long)x.w[1], (unsigned long long)x.w[0]); }
+
+#include <math.h>
+static void pe(void) { ps(errno == ERANGE ? "R " : errno == EDOM ? "D " : "0 "); }
+static void pl(long long v) { printf("%lld ", v); }
+
+int main(void) {
+    int quo, e;
+    (void)quo; (void)e;
+    errno = 0; hq(fmal(lb(0x7fff000000000000ULL, 0x0000000000000000ULL), lb(0x0000000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0000000000000000ULL, 0x0000000000000000ULL), lb(0xffff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7fff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0xffff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7fff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x7fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7fff000000000000ULL, 0x0000000000000000ULL), lb(0xbfff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x7fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7fff800000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x7fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0xffff000000000000ULL, 0x0000000000000003ULL), lb(0x7fff800000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x7fff000000000000ULL, 0x0000000000000007ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0000000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x8000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x8000000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x8000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x8000000000000000ULL, 0x0000000000000000ULL), lb(0x8000000000000000ULL, 0x0000000000000000ULL), lb(0x8000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0000000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0xc000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0xbfff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0xbfff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL), lb(0x3fff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0x4000000000000000ULL, 0x0000000000000000ULL), lb(0xfffeffffffffffffULL, 0xffffffffffffffffULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0x7ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0xfffeffffffffffffULL, 0xffffffffffffffffULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x7ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0x3fff800000000000ULL, 0x0000000000000000ULL), lb(0x0000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0000000000000000ULL, 0x0000000000000001ULL), lb(0x3ffe000000000000ULL, 0x0000000000000000ULL), lb(0x0000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0000000000000000ULL, 0x0000000000000001ULL), lb(0x3ffe000000000000ULL, 0x0000000000000000ULL), lb(0x0000000000000000ULL, 0x0000000000000001ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0000000000000000ULL, 0x0000000000000001ULL), lb(0x3fff800000000000ULL, 0x0000000000000000ULL), lb(0x0000000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0001000000000000ULL, 0x0000000000000000ULL), lb(0x3ffe000000000000ULL, 0x0000000000000000ULL), lb(0x8000000000000000ULL, 0x0000000000000001ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x0001000000000000ULL, 0x0000000000000000ULL), lb(0x0001000000000000ULL, 0x0000000000000000ULL), lb(0x0000000000000000ULL, 0x0000000000000001ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3ffd555555555555ULL, 0x5555555555555555ULL), lb(0x4000800000000000ULL, 0x0000000000000000ULL), lb(0xbfff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3fff000000000000ULL, 0x0000000000000001ULL), lb(0x3fff000000000000ULL, 0x0000000000000001ULL), lb(0xbfff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3fff000000000000ULL, 0x0000000000000001ULL), lb(0x3ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0xbfff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0x3ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0x3ffeffffffffffffULL, 0xffffffffffffffffULL), lb(0xbfff000000000000ULL, 0x0000000000000000ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0xbfdd28bc0f7dfb8aULL, 0xf4a61a7f8fa82e91ULL), lb(0x3fdab7228043cc2bULL, 0x443171d2bea2b9deULL), lb(0xbf45b04b4d0627a6ULL, 0xd98f3d0e65f6aa10ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0xbfdd28bc0f7dfb8aULL, 0xf4a61a7f8fa82e91ULL), lb(0x3fdab7228043cc2bULL, 0x443171d2bea2b9deULL), lb(0x3f45b04b4d0627a6ULL, 0xd98f3d0e65f6aa10ULL))); pe(); nl();
+    errno = 0; hq(fmal(lb(0xbfdd28bc0f7dfb8aULL, 0xf4a61a7f8fa82e91ULL), lb(0x3fdab7228043cc2bULL, 0x443171d2bea2b9deULL), lb(0x3fb8fd027c37b6b5ULL, 0xc0b5e7d90c503a54ULL))); pe(); nl();
+    return 0;
+}

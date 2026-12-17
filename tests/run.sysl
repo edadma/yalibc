@@ -23,14 +23,16 @@
 //     env YALIBC_TEST_PORT=/path/to/port YALIBC_TEST_TOOLCHAIN=/path/to/toolchain \
 //         YALIBC_TEST_SKIP=/path/to/skip sysl run tests/run.sysl
 //
-// Three more: `YALIBC_TEST_ONLY`, words of which a program's `<area>/<name>` must contain one to be
+// Four more: `YALIBC_TEST_ONLY`, words of which a program's `<area>/<name>` must contain one to be
 // run (the rest are not counted); `YALIBC_TEST_CFLAGS`, words added to every compilation and link
-// (`--coverage`, say); and `YALIBC_TEST_KEEP`, which keeps the build directory and prints its path.
+// (`--coverage`, say); `YALIBC_TEST_RUNTIME`, the words a toolchain's `{runtime}` stands for, the
+// compiler's runtime a program is linked with; and `YALIBC_TEST_KEEP`, which keeps the build
+// directory and prints its path.
 //
 // Before the programs it checks every member of the core against each preset of `presets/` for the
 // target the preset is named for (check_presets), whatever `YALIBC_TEST_ONLY` narrows the run to.
 import sysl.buf.{Buf, buf}
-import sysl.env.{get as env_get, get_or as env_get_or}
+import sysl.env.{get as env_get, get_or as env_get_or, vars as env_vars}
 import sysl.fs.{copy_dir_all, current_dir, entries, exists, is_dir, make_dir_all, make_temp_dir, read_bytes, read_text, remove_dir_all, write_text}
 import sysl.posix.time.{monotonic}
 import sysl.process.{Child, Status, Stdio, Var, capture, start}
@@ -51,7 +53,7 @@ val TOOLCHAIN = env_get_or("YALIBC_TEST_TOOLCHAIN", "tests/host/toolchain")
 val TIME_LIMIT = 30000
 
 // The files a program may have beside it, each a suffix of its name.
-val SUFFIXES = [".host.out", ".int16.out", ".int32.out", ".double32.out", ".signed-char.out", ".wchar32.out", ".merged.out", ".out", ".exit",
+val SUFFIXES = [".host.out", ".int16.out", ".int32.out", ".double32.out", ".signed-char.out", ".wchar32.out", ".ldbl128.out", ".merged.out", ".out", ".exit",
     ".in", ".time", ".err", ".int16.nocompile", ".int32.nocompile", ".nocompile", ".ttys", ".build", ".links"]
 
 // The words of `text` between blanks.
@@ -199,11 +201,15 @@ names_member(entry: string, x: Member) -> bool
 // Whether the compiler whose predefined macros are `probe` leaves `macro` undefined.
 undefined(probe: string, macro: string) -> bool = !probe.contains(s"#define ${macro} ")
 
-// Whether the port supplies the member `name` (a `.c` file's name) in its own way.
+// Whether the port supplies the member `name` (a `.c` file's name) in its own way. The names are
+// compared as they are listed, not looked up, so that on a file system that ignores case the port's
+// `_exit.c` is not taken for the core's `_Exit.c`.
 port_has(name: string) -> bool
     val stem = name[0..<name.len - 2]
 
-    exists(s"${PORT}/src/${name}") || exists(s"${PORT}/src/${stem}.s") || exists(s"${PORT}/src/${stem}.S")
+    for f in sorted_entries(s"${PORT}/src")
+        if f == name || f == s"${stem}.s" || f == s"${stem}.S" then return true
+    false
 
 // The members of a build of the library, as the layout and the manifest give them: the core's, the
 // small tier's in place of the exact one's where `small`, each left out where the port supplies it and
@@ -263,6 +269,10 @@ internal_dirs(dir: string = "src") -> Buf[string]
 // The words of `YALIBC_TEST_CFLAGS`, none where it is unset.
 extra_flags() -> Buf[string] = words(env_get_or("YALIBC_TEST_CFLAGS", ""))
 
+// The words of `YALIBC_TEST_RUNTIME`, the compiler's runtime a program is linked with last; none where
+// it is unset.
+runtime_words() -> Buf[string] = words(env_get_or("YALIBC_TEST_RUNTIME", ""))
+
 // `template` with each `@NAME@` written as its value in `values`, the last line of a name where it
 // has several, or what is wrong with it; `source` names the file of the values.
 filled(name: string, template: string, values: Buf[(string, string)], source: string) -> Result[string, string]
@@ -291,12 +301,14 @@ filled(name: string, template: string, values: Buf[(string, string)], source: st
     Ok(out + rest)
 end filled
 
-// yalibc's headers and the port's under `tmp`/include, each template filled from `values`, read from
-// the file `source`; the directory, or what is wrong.
-install_headers(tmp: string, values: Buf[(string, string)], source: string) -> Result[string, string]
+// yalibc's headers and the port's under `tmp`/include, then those of `extra` where it is a directory,
+// each template filled from `values`, read from the file `source`; the directory, or what is wrong.
+install_headers(tmp: string, values: Buf[(string, string)], source: string, extra: string = "") -> Result[string, string]
     val inc = s"${tmp}/include"
 
-    for from in ["include", s"${PORT}/include"]
+    for from in ["include", s"${PORT}/include", extra]
+        if from == extra && !is_dir(from) then continue
+
         for f in files_beneath(from)
             val p = s"${inc}/${f}"
 
@@ -401,9 +413,11 @@ archive(tools: Buf[(string, string)], tmp: string, inc: string, name: string, al
 end archive
 
 // The library of the host's services (`tests/host/port/sys/host_sys.c`), compiled against the host's
-// own headers; or what the compiler said.
+// own headers; or what the compiler said. The toolchain's `services_file` names the file it is made
+// as, a dynamic library where it has none.
 host_services(tools: Buf[(string, string)], tmp: string) -> Result[string, string]
-    val lib = s"${tmp}/libyalibc_host_sys.dylib"
+    val named = command(tools, "services_file", buf())
+    val lib = s"${tmp}/${if named.is_empty() then "libyalibc_host_sys.dylib" else named[0]}"
     var subs: Buf[(string, Buf[string])] = buf()
 
     subs.push(("source", one(s"${PORT}/sys/host_sys.c")))
@@ -443,7 +457,7 @@ enum Outcome
 
 // What the runner made once and every program uses: the build directory, the headers, the host's
 // services, the archive of each build it makes by the build's name, whether plain `char` is signed,
-// whether `wchar_t` holds more than 16 bits, and yalibc's root.
+// whether `wchar_t` holds more than 16 bits, whether `long double` is binary128, and yalibc's root.
 struct Built
     tools: Buf[(string, string)]
     tmp: string
@@ -453,6 +467,7 @@ struct Built
     members: Buf[(string, Buf[Member])]
     signed_char: bool
     wide_wchar: bool
+    ldbl128: bool
     root: string
 
 // The toolchain setting `key`, a single word, with `{name}` written as `value`; empty with no setting.
@@ -562,10 +577,11 @@ links_wrong(b: Built, path: string, lib: string, map: string) -> Option[string]
 end links_wrong
 
 // The program `name` of the directory `dir` run over the library `lib`: nothing where it did as the
-// files beside it say, or what differed.
-run_over(b: Built, dir: string, name: string, lib: string, serial: usize) -> Option[string]
+// files beside it say, or what differed. `tag` names its executable, one for each program and build:
+// a `run` command's machine may hold on to a file it has run under a name that is made again.
+run_over(b: Built, dir: string, name: string, lib: string, tag: string) -> Option[string]
     val base = s"${dir}/${name}"
-    val exe = s"${b.tmp}/p${serial}"
+    val exe = s"${b.tmp}/p${tag}"
     var subs: Buf[(string, Buf[string])] = buf()
     var helpers: Buf[string] = buf()
 
@@ -581,6 +597,7 @@ run_over(b: Built, dir: string, name: string, lib: string, serial: usize) -> Opt
     subs.push(("source", one(s"${name}.c")))
     subs.push(("archive", one(lib)))
     subs.push(("services", one(b.services)))
+    subs.push(("runtime", runtime_words()))
     subs.push(("exe", one(exe)))
 
     val map = s"${exe}.map"
@@ -609,6 +626,7 @@ run_over(b: Built, dir: string, name: string, lib: string, serial: usize) -> Opt
 
     if merged then out = s"${base}.merged.out"
     else if exists(s"${base}.host.out") then out = s"${base}.host.out"
+    else if b.ldbl128 && exists(s"${base}.ldbl128.out") then out = s"${base}.ldbl128.out"
     else if b.wide_wchar && exists(s"${base}.wchar32.out") then out = s"${base}.wchar32.out"
     else if b.signed_char && exists(s"${base}.signed-char.out") then out = s"${base}.signed-char.out"
     else if exists(s"${base}.int32.out") then out = s"${base}.int32.out"
@@ -623,9 +641,22 @@ run_over(b: Built, dir: string, name: string, lib: string, serial: usize) -> Opt
     if exists(s"${base}.ttys") then env.push(Var("YALIBC_TEST_TTYS", data_lines(s"${base}.ttys").join(",")))
 
     val input = Stdio.FromPath(if exists(s"${base}.in") then s"${base}.in" else "/dev/null")
+    var running: Buf[(string, Buf[string])] = buf()
+
+    running.push(("exe", one(exe)))
+    running.push(("merged", if merged then command(b.tools, "merged", buf()) else buf()))
+
+    val run = command(b.tools, "run", running)
+
+    // A toolchain's `run` command runs the program, given the runner's environment but its
+    // YALIBC_TEST_ variables, and the program's beside them, to pass on to the program alone.
+    if !run.is_empty() then
+        for (k, v) in env_vars()
+            if !k.starts_with("YALIBC_TEST_") then env.push(Var(k, v))
+
     // Both streams on one file, in the order the bytes were written, where the test compares them so.
-    val program = if merged then "/bin/sh" else exe
-    val words: []const string = if merged then ["-c", "exec \"$0\" 2>&1", exe] else []
+    val program = if !run.is_empty() then run[0] else if merged then "/bin/sh" else exe
+    val words: []const string = if !run.is_empty() then run.view()[1..] else if merged then ["-c", "exec \"$0\" 2>&1", exe] else []
     val r = capture(program, words, env = env.view(), stderr = !merged, timeout = TIME_LIMIT, inherit_env = false, stdin = input).unwrap()
     val want_exit = if exists(s"${base}.exit") then read_text(s"${base}.exit").unwrap().trim() else "0"
     val got_exit = r.status match
@@ -661,7 +692,10 @@ run_program(b: Built, dir: string, name: string, serial: usize) -> Outcome
     val base = s"${dir}/${name}"
     val compiles = !exists(s"${base}.nocompile") && !exists(s"${base}.int32.nocompile")
 
-    if compiles && !exists(s"${base}.out") && !exists(s"${base}.int32.out") && !exists(s"${base}.merged.out") && !exists(s"${base}.host.out") then
+    val no_plain_out = !exists(s"${base}.out") && !exists(s"${base}.int32.out") && !exists(s"${base}.merged.out") && !exists(s"${base}.host.out")
+
+    if compiles && no_plain_out && !(b.ldbl128 && exists(s"${base}.ldbl128.out")) then
+        if exists(s"${base}.ldbl128.out") then return Outcome.Skipped("for a binary128 long double alone")
         if exists(s"${base}.double32.out") then return Outcome.Skipped("for a binary32 double alone")
         return Outcome.Failed("no expected output beside it")
 
@@ -681,7 +715,7 @@ run_program(b: Built, dir: string, name: string, serial: usize) -> Outcome
         // Two builds of one archive are one run.
         if holds(ran, lib) then continue
         ran.push(lib)
-        run_over(b, dir, name, lib, serial) match
+        run_over(b, dir, name, lib, s"${serial}-${ran.len()}") match
             Some(why) -> return Outcome.Failed(if builds.len() > 1 then s"over ${build}: ${why}" else why)
             None -> ()
     Outcome.Passed
@@ -698,6 +732,7 @@ program_refusal(base: string) -> Option[string]
     val no32 = exists(s"${base}.int32.nocompile")
     val never = exists(s"${base}.nocompile")
     val double32 = exists(s"${base}.double32.out")
+    val ldbl128 = exists(s"${base}.ldbl128.out")
     val signed = exists(s"${base}.signed-char.out")
     val host = exists(s"${base}.host.out")
     val wide = exists(s"${base}.wchar32.out")
@@ -710,13 +745,14 @@ program_refusal(base: string) -> Option[string]
     if has32 && !has16 then return Some(s"${base}: an .int32 file and no .int16 one")
     if out16 && no16 then return Some(s"${base}: .int16.out beside .int16.nocompile")
     if out32 && no32 then return Some(s"${base}: .int32.out beside .int32.nocompile")
-    if never && (printed || double32 || signed || wide) then return Some(s"${base}: an expected output beside .nocompile")
+    if never && (printed || double32 || signed || wide || ldbl128) then return Some(s"${base}: an expected output beside .nocompile")
     if merged && plain then return Some(s"${base}: .merged.out beside .out")
     if merged && exists(s"${base}.err") then return Some(s"${base}: .merged.out beside .err")
-    if !printed && !no16 && !no32 && !never && !double32 then return Some(s"${base}.c: no expected output beside it")
+    if !printed && !no16 && !no32 && !never && !double32 && !ldbl128 then return Some(s"${base}.c: no expected output beside it")
     if signed && double32 && !printed then return Some(s"${base}: .signed-char.out beside a .double32.out alone")
     if wide && merged then return Some(s"${base}: .wchar32.out beside .merged.out")
     if wide && !printed then return Some(s"${base}: .wchar32.out with no narrower wchar_t's expected output beside it")
+    if ldbl128 && merged then return Some(s"${base}: .ldbl128.out beside .merged.out")
 
     if exists(s"${base}.ttys") then
         for t in data_lines(s"${base}.ttys")
@@ -807,11 +843,13 @@ build(tmp: string, root: string) -> Result[Built, string]
     held.push((lib, standard))
     held.push((portable_lib, portable))
     held.push((small_lib, small))
-    Ok(Built(tools, tmp, inc, services, libraries, held, undefined(probe, "__CHAR_UNSIGNED__"), wide_wchar()?, root))
+    val ldbl128 = probe.contains("#define __LDBL_MANT_DIG__ 113\n")
+
+    Ok(Built(tools, tmp, inc, services, libraries, held, undefined(probe, "__CHAR_UNSIGNED__"), wide_wchar()?, ldbl128, root))
 
 // The directory of the presets, the values of each common target's ABI, each file named for its
-// target; and the list of the members a preset's check is expected to fail for, one a line as
-// `<preset>[,<preset>...] <member> <reason>`.
+// target, with `include/`, the configuration headers a preset may name; and the list of the members a
+// preset's check is expected to fail for, one a line as `<preset>[,<preset>...] <member> <reason>`.
 val PRESETS = "presets"
 val PRESET_FAILURES = "tests/host/preset-failures"
 
@@ -855,7 +893,7 @@ preset_failures() -> Result[Buf[(string, string, string)], string]
         val why = after[w[1].len..].trim()
 
         for p in w[0].split(",")
-            if !exists(s"${PRESETS}/${p}") || p.len == 0 then wrong = wrong + s"${PRESET_FAILURES}:${n}: '${p}' is no preset of ${PRESETS}/\n"
+            if !exists(s"${PRESETS}/${p}") || is_dir(s"${PRESETS}/${p}") || p.len == 0 then wrong = wrong + s"${PRESET_FAILURES}:${n}: '${p}' is no preset of ${PRESETS}/\n"
             else listed.push((p, w[1], why))
 
     if wrong.len > 0 then return Err(wrong.trim())
@@ -870,7 +908,8 @@ first_lines(text: string, n: usize) -> string
     b.join("\n")
 
 // The preset `name` checked: its values over the port's (a value the preset does not give, such as
-// the configuration header or BUFSIZ, is the port's), the headers filled from them under `tmp`, and
+// the configuration header or BUFSIZ, is the port's), the headers filled from them under `tmp` with
+// the presets' own configuration headers beside them, and
 // every member of the core checked, not compiled, for the target the preset is named for, as many at
 // once as the machine has processors. Prints the preset's line and each failure the list does not
 // expect, with the first lines the compiler said; answers the failures, or what is wrong.
@@ -881,7 +920,7 @@ check_preset(tools: Buf[(string, string)], tmp: string, m: Manifest, name: strin
 
     for kv in settings(source)? do values.push(kv)
 
-    val inc = install_headers(s"${tmp}/preset-${name}", values, source)?
+    val inc = install_headers(s"${tmp}/preset-${name}", values, source, s"${PRESETS}/include")?
     var target: Buf[(string, Buf[string])] = buf()
 
     target.push(("target", one(name)))
@@ -967,7 +1006,7 @@ check_presets(tools: Buf[(string, string)], tmp: string) -> Result[usize, string
     var failures: usize = 0
 
     for name in sorted_entries(PRESETS)
-        if !name.starts_with(".") then failures += check_preset(tools, tmp, m, name, listed)?
+        if !name.starts_with(".") && !is_dir(s"${PRESETS}/${name}") then failures += check_preset(tools, tmp, m, name, listed)?
     Ok(failures)
 
 // The programs of the suite, each `<area>/<name>`, whatever `YALIBC_TEST_ONLY` narrows the run to.
@@ -980,7 +1019,7 @@ programs() -> Buf[string]
         for area in sorted_entries(top)
             val dir = s"${top}/${area}"
 
-            if !is_dir(dir) || (top == "tests" && (area == "gen" || area == "host")) then continue
+            if !is_dir(dir) || (top == "tests" && (area == "gen" || area == "host" || area == "linux")) then continue
 
             for f in sorted_entries(dir)
                 if !f.ends_with(".c") then continue
@@ -1064,7 +1103,7 @@ main(args: []string)
                 for area in sorted_entries(top)
                     val dir = s"${top}/${area}"
 
-                    if !is_dir(dir) || (top == "tests" && (area == "gen" || area == "host")) then continue
+                    if !is_dir(dir) || (top == "tests" && (area == "gen" || area == "host" || area == "linux")) then continue
 
                     refusal(dir) match
                         Some(e) ->

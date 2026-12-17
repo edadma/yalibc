@@ -19,21 +19,44 @@
    done in 32-bit integers: a float or a halfway point between two has at most 113 significant digits,
    so N keeps 120; the significand gathered is 32 bits (a quotient of 31 or 32, eight hexadecimal
    digits), which __yalibc_packf rounds; and the big integers need at most 53 bytes each of the 128-byte
-   area. */
+   area.
+
+   Compiled again with __YALIBC_LDBL_BUILD defined, where the configuration header defines
+   __YALIBC_LDBL_BINARY128, it is __yalibc_strtodl and its own __yalibc_fpbeginl, __yalibc_fpdigitl,
+   __yalibc_fpendl and __yalibc_fpspeciall (__ldbl.h), which answer the bits of a binary128 long double
+   in an unsigned __int128, single unread: N keeps 11,564 significant digits (a binary128 or a halfway
+   point between two has at most that many), the quotient has 127 or 128 bits, a hexadecimal is read
+   into 124, __yalibc_packl rounds, and the two big integers, at most 4,816 bytes each, live in
+   __yalibc_fpworkl, apart from the double's area. No long double is converted. Where the switch is off
+   this build is nothing. */
 #include <errno.h>
 #include <stddef.h>
 #include "__fp.h"
+#include "__ldbl.h"
+
+#if !defined(__YALIBC_LDBL_BUILD) || __YALIBC_LDBL_BINARY128
 
 /* The most significant decimal digits kept, and the bytes of each big integer. Past the digit count
    BIG (nd + d) a value is beyond the largest result, below SMALL under half the least subnormal. The
-   significand's type, its bits, the hexadecimal digits it gathers, and what rounds it. */
-#if __SIZEOF_DOUBLE__ == 4
+   significand's type, its bits, the hexadecimal digits it gathers, the binary exponent a hexadecimal
+   is held within, and what rounds it; the result's bits, the work area, and the names. */
+#ifdef __YALIBC_LDBL_BUILD
+#define KEEP 11564
+#define BIG 4934
+#define SMALL (-4966)
+typedef __yalibc_u128 qword;
+#define WBITS 128
+#define HEXKEEP 31
+#define HEXRANGE 20000
+#define PACK(q, e, neg, single) __yalibc_packl(q, e, neg)
+#elif __SIZEOF_DOUBLE__ == 4
 #define KEEP 120
 #define BIG 40
 #define SMALL (-46)
 typedef __yalibc_u32 qword;
 #define WBITS 32
 #define HEXKEEP 8
+#define HEXRANGE 4000
 
 float __yalibc_packf(__yalibc_u32 q, int e, int neg);
 
@@ -53,9 +76,29 @@ static __yalibc_u32 pack(__yalibc_u32 q, int e, int neg)
 typedef unsigned long long qword;
 #define WBITS 64
 #define HEXKEEP 15
+#define HEXRANGE 4000
 #define PACK(q, e, neg, single) __yalibc_pack(q, e, neg, single)
 #endif
-#define HALF (__YALIBC_FPWORK / 2)
+#ifdef __YALIBC_LDBL_BUILD
+typedef __yalibc_u128 result;
+#define WORK __yalibc_fpworkl
+#define WORKSIZE __YALIBC_FPWORKL
+#define FPBEGIN __yalibc_fpbeginl
+#define FPDIGIT __yalibc_fpdigitl
+#define FPEND __yalibc_fpendl
+#define FPSPECIAL __yalibc_fpspeciall
+#define STRTOD __yalibc_strtodl
+#else
+typedef unsigned long long result;
+#define WORK __yalibc_fpwork
+#define WORKSIZE __YALIBC_FPWORK
+#define FPBEGIN __yalibc_fpbegin
+#define FPDIGIT __yalibc_fpdigit
+#define FPEND __yalibc_fpend
+#define FPSPECIAL __yalibc_fpspecial
+#define STRTOD __yalibc_strtod
+#endif
+#define HALF (WORKSIZE / 2)
 
 /* The dividend, and the divisor (5^-d, shifted). */
 static struct __yalibc_big r, t;
@@ -225,7 +268,7 @@ static int hex, after, nd, sticky;
 static qword q;
 static long d;
 
-void __yalibc_fpbegin(int is_hex)
+void FPBEGIN(int is_hex)
 {
     hex = is_hex;
     after = 0;
@@ -233,11 +276,11 @@ void __yalibc_fpbegin(int is_hex)
     sticky = 0;
     q = 0;
     d = 0;
-    r.at = __yalibc_fpwork;
+    r.at = WORK;
     r.len = 0;
 }
 
-int __yalibc_fpdigit(int c)
+int FPDIGIT(int c)
 {
     int v;
 
@@ -248,8 +291,9 @@ int __yalibc_fpdigit(int c)
         return 1;
     }
     if (hex) {
-        /* The first 15 significant hexadecimal digits, 60 bits (8, 32 bits, for a binary32 double); any
-           digit past them that is not 0 is jammed into the last bit, below at least 57 others (29). */
+        /* The first 15 significant hexadecimal digits, 60 bits (8, 32 bits, for a binary32 double; 31,
+           124 bits, for a long double); any digit past them that is not 0 is jammed into the last bit,
+           below at least 57 others (29; 121). */
         v = hexit(c);
         if (v < 0)
             return 0;
@@ -284,8 +328,13 @@ int __yalibc_fpdigit(int c)
     return 1;
 }
 
-unsigned long long __yalibc_fpspecial(int kind, int neg, int single)
+result FPSPECIAL(int kind, int neg, int single)
 {
+#ifdef __YALIBC_LDBL_BUILD
+    /* The sign, the infinity's exponent field, and for the NaN the quiet bit, the fraction's top. */
+    return (__yalibc_u128)(neg != 0) << __YALIBC_LSIGN | (kind ? __YALIBC_LINF : 0)
+           | (__yalibc_u128)(kind == 2) << (__YALIBC_LFRAC - 1);
+#else
     unsigned long long v = 0;
     /* The two top bytes, which hold the sign, the exponent and the quiet bit. */
     unsigned char *b = (unsigned char *)&v + (single ? 2 : 6);
@@ -297,9 +346,10 @@ unsigned long long __yalibc_fpspecial(int kind, int neg, int single)
     if (neg)
         b[1] |= 0x80;
     return v;
+#endif
 }
 
-unsigned long long __yalibc_fpend(long k, int neg, int single)
+result FPEND(long k, int neg, int single)
 {
     /* The state copied into locals, which the generated code reaches more cheaply than statics. */
     qword w = q;
@@ -307,14 +357,14 @@ unsigned long long __yalibc_fpend(long k, int neg, int single)
     int n = nd, j = sticky, s2, i, v;
 
     if (hex) {
-        if (e > 4000)
-            e = 4000;
-        if (e < -4000)
-            e = -4000;
+        if (e > HEXRANGE)
+            e = HEXRANGE;
+        if (e < -HEXRANGE)
+            e = -HEXRANGE;
         return PACK(w | (j != 0), (int)e, neg, single);
     }
     if (!n)
-        return __yalibc_fpspecial(0, neg, single);
+        return FPSPECIAL(0, neg, single);
     if (j) {
         __yalibc_big_mul10(&r, 1);
         n++;
@@ -323,7 +373,7 @@ unsigned long long __yalibc_fpend(long k, int neg, int single)
     /* Past these the value is beyond the largest double, or below half the least subnormal. */
     if (n + e > BIG || n + e < SMALL) {
         errno = ERANGE;
-        return __yalibc_fpspecial(n + e > BIG, neg, single);
+        return FPSPECIAL(n + e > BIG, neg, single);
     }
 
     if (e >= 0) {
@@ -344,7 +394,7 @@ unsigned long long __yalibc_fpend(long k, int neg, int single)
     }
 
     /* N · 2^s / 5^-d: the quotient's bits, from the 64th (WBITS-th) down, by long division. */
-    t.at = __yalibc_fpwork + HALF;
+    t.at = WORK + HALF;
     t.at[0] = 1;
     t.len = 1;
     times5(&t, -e);
@@ -367,10 +417,10 @@ unsigned long long __yalibc_fpend(long k, int neg, int single)
     return PACK(w | (r.len != 0), (int)(e - s2), neg, single);
 }
 
-unsigned long long __yalibc_strtod(const char *s, char **end, int single, int is_wide)
+result STRTOD(const char *s, char **end, int single, int is_wide)
 {
     const char *p = s;
-    unsigned long long v = 0;
+    result v = 0;
     long k = 0;
     int neg = 0, any = 0, h, c;
 
@@ -385,7 +435,7 @@ unsigned long long __yalibc_strtod(const char *s, char **end, int single, int is
 
     if (word(p, "inf")) {
         p += (word(p + 3 * step, "inity") ? 8 : 3) * step;
-        v = __yalibc_fpspecial(1, neg, single);
+        v = FPSPECIAL(1, neg, single);
         goto done;
     }
     if (word(p, "nan")) {
@@ -400,7 +450,7 @@ unsigned long long __yalibc_strtod(const char *s, char **end, int single, int is
             if (c == ')')
                 p = n + step;
         }
-        v = __yalibc_fpspecial(2, neg, single);
+        v = FPSPECIAL(2, neg, single);
         goto done;
     }
 
@@ -408,8 +458,8 @@ unsigned long long __yalibc_strtod(const char *s, char **end, int single, int is
     h = at(p, 0) == '0' && (at(p, 1) | 32) == 'x' && (hexit(at(p, 2)) >= 0 || (at(p, 2) == '.' && hexit(at(p, 3)) >= 0));
     if (h)
         p += 2 * step;
-    __yalibc_fpbegin(h);
-    for (; __yalibc_fpdigit(c = at(p, 0)); p += step)
+    FPBEGIN(h);
+    for (; FPDIGIT(c = at(p, 0)); p += step)
         any |= c != '.';
     if (!any) {
         p = s;
@@ -417,9 +467,11 @@ unsigned long long __yalibc_strtod(const char *s, char **end, int single, int is
     }
     if ((at(p, 0) | 32) == (h ? 'p' : 'e'))
         exponent(&p, &k);
-    v = __yalibc_fpend(k, neg, single);
+    v = FPEND(k, neg, single);
 done:
     if (end)
         *end = (char *)p;
     return v;
 }
+
+#endif

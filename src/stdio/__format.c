@@ -6,7 +6,8 @@
    and the length modifiers h and hh, and l, ll, j, z and t for every integer conversion but p
    and for n, which stores the count of characters written so far (wide ones in __yalibc_wformat). The floating
    conversions a A e E f F g G, with no length modifier, l or L, are __yalibc_format_float's, reached
-   through __yalibc_float_hook when the program links it. A
+   through __yalibc_float_hook when the program links it; where long double is binary128
+   (__YALIBC_LDBL_BINARY128), those with L are __yalibc_format_floatl's, through __yalibc_floatl_hook. A
    conversion outside the set, an l, ll or j before p, ll, j or L before c or s among them, is written
    as it stands. %lc and %ls are __yalibc_format_wide's, reached through __yalibc_wide_hook when the program
    links it, as are every c and s of __yalibc_wformat. */
@@ -37,6 +38,13 @@ static const char flag_chars[] = "-0+ #";
 #define WRITER __yalibc_wide_hook
 #define WRITES(l) ((l) == 1)
 #define MODE(i, l) ((l) == 3)
+#endif
+
+/* The hook of a floating conversion of length modifier l. */
+#if __YALIBC_LDBL_BINARY128
+#define FLOAT_HOOK(l) ((l) == 3 ? __yalibc_floatl_hook : __yalibc_float_hook)
+#else
+#define FLOAT_HOOK(l) __yalibc_float_hook
 #endif
 
 /* The length an integer argument of type T is read at, as l counts it: 0 where T is as wide as an int,
@@ -222,7 +230,7 @@ int __YALIBC_FORMAT(__YALIBC_SINK *s, const __YALIBC_CHAR *f, va_list ap)
            (WRITER). Either answers 0, or INT_MIN for an encoding error, which leaves the count
            negative. */
         i = find("aAeEfFgGcs", c);
-        hook = i < 8 ? (l != 2 && f[-1] != 'h' ? __yalibc_float_hook : 0) : i < 10 && WRITES(l) ? WRITER : 0;
+        hook = i < 8 ? (l != 2 && f[-1] != 'h' ? FLOAT_HOOK(l) : 0) : i < 10 && WRITES(l) ? WRITER : 0;
         if (hook) {
             s->count |= hook(c, flags, width, prec, &args, MODE(i, l), put_n);
             continue;

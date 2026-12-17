@@ -2,8 +2,9 @@
    C11 §6.10.8.3 lets an implementation leave out: one that defines __STDC_NO_COMPLEX__
    need not install this header. Annex G is not claimed — there is no imaginary
    type, so I is _Complex_I (§7.3.1p4) — but each function gives G.6's special values. A complex
-   value is an array of two of its real type, the real part first (§6.2.5p13). long double is
-   binary64, as math.h says, so each l function is its double one. The functions are computed from
+   value is an array of two of its real type, the real part first (§6.2.5p13). Where long double is
+   binary64 each l function is its double one; where it is binary128, as math.h says, creall, cimagl,
+   conjl and cprojl are computed on its bits and the others through double. The functions are computed from
    math.h's own: cabs is hypot, carg is atan2, and cexp, clog, csqrt, cpow, ccosh, csinh and ctanh use
    exp, log, sqrt, cos, sin, cosh, sinh and their kin — ccos, csin and ctan being ccosh, csinh and
    ctanh at iz — and cacos, cacosh, casinh and catanh use log1p, atan2, hypot and sqrt — casin and

@@ -152,6 +152,14 @@ These are macros the library's sources read, not placeholders; the port defines 
 
 (`__YALIBC_SYS_INT` and `__YALIBC_SYS_UINT` are also `__port.h`'s, per README § Porting item 2.)
 
+Two are the configuration header's (`CONFIG_HEADER`), not `__port.h`'s, because public headers read
+them too (`math.h`'s `fpclassify`, `signbit` and `HUGE_VALL`):
+
+| Macro | Meaning | Default |
+|---|---|---|
+| `__YALIBC_LDBL_BINARY128` | 1 where `long double` is IEEE binary128: the core's `strtold`, `wcstold`, `printf`'s and `scanf`'s `L` conversions, the classification of a `long double`, `math.h`'s exact `l` functions, `nexttoward`, `nexttowardf` and `complex.h`'s `creall`, `cimagl`, `conjl` and `cprojl` are built for it, over `unsigned __int128`, with no soft-float call (README § Porting). Static assertions refuse it where the compiler's `long double` is not binary128, `double` not binary64 or `__int128` missing | undefined: off, and the members it would build compile to nothing |
+| `__YALIBC_LDBL_MATH_DOUBLE` | 1, with `__YALIBC_LDBL_BINARY128`, to build the transcendental `l` functions of `math.h` and `complex.h` through `double`: an argument rounded to `double`, the `double` function's result converted exactly, scaled past `double`'s range (README § Porting) | undefined: those members stop with a static assertion where `long double` is wider than `double`, for the port to supply |
+
 ## 3. Instantiating the headers, include paths and flags
 
 1. Pick an output directory `inc`. For each file under yalibc's `include/`, then each under the

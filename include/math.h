@@ -4,12 +4,17 @@
    and long double (l) forms, and the classification and comparison macros. There is no
    floating-point environment, so errors are
    reported through errno alone: EDOM for a domain error, ERANGE for a range error (math_errhandling
-   is MATH_ERRNO). long double is binary64, so each l function is its double one; each f function is
+   is MATH_ERRNO). Where long double is binary64 each l function is its double one; each f function is
    its own, in float arithmetic and 32-bit integers, so a program using only floats does no double
    arithmetic. Where double and long double are binary32, each double and l function
-   is its f one. */
+   is its f one. Where long double is binary128 (__YALIBC_LDBL_BINARY128, README.md § Porting) the
+   classification macros, HUGE_VALL and the exact l functions are its own, computed on its bits, and
+   the transcendental l functions are computed through double where __YALIBC_LDBL_MATH_DOUBLE is
+   also defined, the port supplying them where it is not. */
 #ifndef _MATH_H
 #define _MATH_H
+
+#include <@CONFIG_HEADER@>
 
 /* FLT_EVAL_METHOD is 0: each type is evaluated in itself, double_t in double's format whichever
    that is. */
@@ -22,7 +27,11 @@ typedef double double_t;
 #define HUGE_VALL (1e30L * 1e30L)
 #else
 #define HUGE_VAL (1e300 * 1e300)
+#if __YALIBC_LDBL_BINARY128
+#define HUGE_VALL (1e4000L * 1e4000L)
+#else
 #define HUGE_VALL (1e300L * 1e300L)
+#endif
 #endif
 #define HUGE_VALF (1e30f * 1e30f)
 #define INFINITY HUGE_VALF
@@ -89,14 +98,25 @@ int __yalibc_signbitf(float x);
 int __yalibc_islessgreater(long double x, long double y);
 int __yalibc_isunordered(long double x, long double y);
 
-/* A float is classified by its own bits; a double or a long double by a double's. Only one arm of the
-   conditional is evaluated, so x is evaluated once. */
+/* A float is classified by its own bits; a double or a long double by a double's, but where the
+   configuration header defines __YALIBC_LDBL_BINARY128 (README.md § Porting), when a long double is
+   binary128 and wider than a double, which its own bits classify. Only one arm of the conditional is
+   evaluated, so x is evaluated once and a long double is never converted to a double. */
+#if __YALIBC_LDBL_BINARY128
+int __yalibc_fpclassifyl(long double x);
+int __yalibc_signbitl(long double x);
+#define fpclassify(x) (sizeof(x) == sizeof(float) ? __yalibc_fpclassifyf(x) \
+    : sizeof(x) == sizeof(long double) ? __yalibc_fpclassifyl(x) : __yalibc_fpclassify(x))
+#define signbit(x) (sizeof(x) == sizeof(float) ? __yalibc_signbitf(x) \
+    : sizeof(x) == sizeof(long double) ? __yalibc_signbitl(x) : __yalibc_signbit(x))
+#else
 #define fpclassify(x) (sizeof(x) == sizeof(float) ? __yalibc_fpclassifyf(x) : __yalibc_fpclassify(x))
+#define signbit(x) (sizeof(x) == sizeof(float) ? __yalibc_signbitf(x) : __yalibc_signbit(x))
+#endif
 #define isfinite(x) (fpclassify(x) >= FP_ZERO)
 #define isinf(x) (fpclassify(x) == FP_INFINITE)
 #define isnan(x) (fpclassify(x) == FP_NAN)
 #define isnormal(x) (fpclassify(x) == FP_NORMAL)
-#define signbit(x) (sizeof(x) == sizeof(float) ? __yalibc_signbitf(x) : __yalibc_signbit(x))
 
 /* Comparisons that are false, and quiet, for a NaN: the relational operators already are. */
 #define isgreater(x, y) ((x) > (y))

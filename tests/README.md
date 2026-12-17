@@ -20,6 +20,7 @@ A program may have, beside it:
 | `<name>.double32.out` | what it prints when `double` is IEEE binary32 as well as when it is binary64; a toolchain with a binary32 `double` runs it that way too. Given alone, with no `.out` of any kind, it marks a program only a binary32 `double` runs as it means (one printing what binary32 alone rounds to), which runs that way alone |
 | `<name>.signed-char.out` | what it prints when plain `char` is signed; a toolchain that can sign plain `char` runs it that way too |
 | `<name>.wchar32.out` | what it prints where `wchar_t` holds more than 16 bits (`WCHAR_MAX` past 0xFFFF), so a multibyte character is up to four bytes and a character past U+FFFF converts; it stands beside the expectation of a 16-bit `wchar_t` (`<name>.out`, or the `int` pair) and takes its place on such a target. It comes before `<name>.signed-char.out` and the `int` pair, and after `<name>.host.out` |
+| `<name>.ldbl128.out` | what it prints where `long double` is IEEE binary128 (`__LDBL_MANT_DIG__` 113), where that differs from a `long double` of `double`'s format; it takes the place of the other expectations on such a target as `<name>.wchar32.out` does, and comes before it, after `<name>.host.out`. Given alone, with no `.out` of any kind, it marks a program only a binary128 `long double` runs as it means, which runs that way alone |
 | `<name>.time` | the calendar time `time()` answers, in seconds since the Epoch |
 | `<name>.err` | exactly what it writes on stderr; with no file, nothing |
 | `<name>.merged.out` | exactly what it writes on stdout and stderr together, in the order the bytes were written; it takes the place of `<name>.out` and `<name>.err`, for a program whose point is how the two streams interleave |
@@ -99,6 +100,7 @@ the default (`strtod.sysl` and `printf_float.sysl` mark their hardest programs t
 | `gen/small.sysl` | `small/`, each program with a `.build` naming `math-small` |
 | `gen/complex.sysl` | `complex/`'s `cx_acc_` programs: each vector's exact result (binary floating point of 320 bits over `BigInt`), rounded to the type with what is left over, so each program measures its error and holds it to D11's bound (README.md § complex.h) |
 | `gen/bessel.sysl` | `bessel/` (the exact tier's vectors shared out over `bes_exact_j_`, `_y_` and `_n_` programs short enough for a slow target's runner, the small tier's `bes_small_` with a `.build` naming `math-small`, the float ones' `bes_float_`): each vector's exact value (fixed point of 720 bits over `BigInt`, by formulas that are not the library's), rounded to the type with what is left over, so each program measures its error and holds it to its bound (README.md § Bessel functions) |
+| `gen/ldbl128.sysl` | the binary128 `long double` programs, each with a `.ldbl128.out` alone: `printf_float/`'s `pfq_` (`%L` conversions), `strtod/`'s `stq_` (`strtold` and `wcstold`), `scanf/`'s `scq_`, `math/`'s `mth_ldbl128_` (classification, the exact `l` functions and `nexttoward`, and the functions through `double` past its range) and `complex/`'s `cx_ldbl128_` (the parts), and the `.ldbl128.out` of four programs written by hand (`std_strtold_and_atof`, `scn_floating_conversions_with_a_32_bit_double`, `wide_wcstod_and_its_fellows`, `c11_float_h_new_macros`): every value's exact digits, every string's exact value and every exact function's exact result over `BigInt`, rounded to nearest with ties to even; the functions through `double` against references exact there, or identities |
 | `gen/rand.sysl` | the `.out` of `stdlib/`'s `rand` and `srand` programs and `posix_stdlib/`'s `rand_r`, 48-bit generator and `random` programs (`random`'s sequence is not POSIX's to fix: it is computed there a second way, from the generator's description) |
 
 To regenerate, run the oracle from yalibc's root, `sysl run tests/gen/<oracle>.sysl`, and commit what
@@ -120,7 +122,7 @@ width's `.out` beside its own `.nocompile`, an expected output beside a `.nocomp
 beside an `.out` or an `.err`, a `.ttys` naming anything but a standard stream, a `.build` naming no
 build, one of no such name or one twice, `math-small` beside a `.double32.out`, a `.signed-char.out`
 beside a `.double32.out` alone, a `.wchar32.out` beside a `.merged.out` or with no expectation of a
-16-bit `wchar_t` beside it, an expectation, a
+16-bit `wchar_t` beside it, an `.ldbl128.out` beside a `.merged.out`, an expectation, a
 `.files/` or an `.after/` with no program beside it, and a file of any other kind.
 
 ## Running the suite
@@ -140,7 +142,9 @@ failures`, and exits 1 where any failed or the suite is refused.
 
 **The presets.** Before it runs a program, whatever `YALIBC_TEST_ONLY` narrows the run to, the runner
 checks every member of the core against each preset of `presets/` (`README.md` § Porting): the
-headers filled from the preset's values over the port's, and each member compiled with
+headers filled from the preset's values over the port's, with the configuration headers of
+`presets/include/` beside them for a preset that names one (`aarch64-none-elf`'s turns the binary128
+`long double` and its math through `double` on, so its check compiles that code), and each member compiled with
 `-fsyntax-only` for the target the preset is named for (the toolchain's `preset` and
 `preset_macros`), as many at once as the machine has processors. It prints a line for each preset —
 `preset <name>: M members, F failed, E expected to fail (T ms)` — and each failure with the first
@@ -158,8 +162,9 @@ an answer must differ on the host. It makes the
 builds `default`, `portable` (the same archive, the host port supplying no member in the core's
 place) and `math-small`.
 
-**What it cannot.** A 16-bit `int` (`.int16.out`, `.int16.nocompile`) and a binary32 `double`
-(`.double32.out`): a program with a `.double32.out` alone is skipped and counted. `long` is 64 bits
+**What it cannot.** A 16-bit `int` (`.int16.out`, `.int16.nocompile`), a binary32 `double`
+(`.double32.out`) and a binary128 `long double` (`.ldbl128.out`): a program with a `.double32.out`
+or a `.ldbl128.out` alone is skipped and counted. `long` is 64 bits
 and pointers, `size_t` and `wchar_t` are wider than the expectations were first written for, so the
 programs that print such a size or range are named in `tests/host/skip`, one a line with the reason;
 their expectations stay as they are and the runner prints each as skipped. A line whose first word
@@ -182,11 +187,47 @@ The pieces, each in a file of its own so that another target or compiler supplie
 build directory and prints its path — so `YALIBC_TEST_KEEP=1 YALIBC_TEST_CFLAGS=--coverage` leaves each
 member's coverage files under `obj/`.
 
+## Running the suite on aarch64 Linux
+
+The host's `long double` has `double`'s format; aarch64 Linux's is binary128. The same runner holds
+the suite to that target from a Mac, building every program there and running each in a Docker
+container on an aarch64 machine, over pieces of the kinds above:
+
+| file | what it holds |
+|---|---|
+| `tests/linux/port/` | the port directory: the host port's stubs over the system calls themselves, each program linked statically with no C library beneath yalibc; its `README.md` says how |
+| `tests/linux/toolchain` | Homebrew LLVM's clang for `--target=aarch64-linux-gnu`, `ld.lld`, `llvm-ar` and `llvm-nm`, and `run`, which runs each program through `tests/linux/exec.sh` |
+| `tests/linux/exec.sh` | runs a program in the container `yalibc-aarch64` (`debian:stable-slim`, `$HOME` mounted at its own path), starting it, or making it, where it is not running: stdin, stdout and stderr pass through, the program's environment is the runner's `YALIBC_TEST_` variables alone, and a program ended by a signal is reported as the host's is |
+| `tests/linux/skip` | the programs not run there, with reasons |
+
+It needs Homebrew's `llvm` and `lld`, and Docker answering (`colima start` on an Apple machine, whose
+virtual machine is aarch64). The build directory is the runner's temporary one, and the container
+sees only what is beneath `$HOME`, so `TMPDIR` names a directory there:
+
+A program doing binary128 or complex arithmetic of its own calls the compiler's runtime (`__addtf3`,
+`__multf3`, `__muldc3`, …), which Homebrew's LLVM does not ship for aarch64 Linux;
+`YALIBC_TEST_RUNTIME` names it, an archive the toolchain links after the library — Debian's
+`libgcc.a` (package `libgcc-12-dev`, at `/usr/lib/gcc/aarch64-linux-gnu/12/libgcc.a`, copied out
+of the container) or LLVM's `libclang_rt.builtins` for the target:
+
+```
+mkdir -p ~/.cache/yalibc-tmp
+env TMPDIR=$HOME/.cache/yalibc-tmp YALIBC_TEST_PORT=tests/linux/port \
+    YALIBC_TEST_TOOLCHAIN=tests/linux/toolchain YALIBC_TEST_SKIP=tests/linux/skip \
+    YALIBC_TEST_RUNTIME=$HOME/.cache/yalibc-linux/runtime/libgcc.a sysl run tests/run.sysl
+```
+
+The configuration is the host's but for plain `char` and `wchar_t`, both unsigned, and `long double`,
+binary128: a program is held to `<name>.ldbl128.out` before the expectations of a narrower
+`long double`, and one with an `.ldbl128.out` alone runs. The toolchain checks neither `va_list` nor
+the presets, which the host's run does for every target. The port's configuration header turns on
+`__YALIBC_LDBL_BINARY128` and `__YALIBC_LDBL_MATH_DOUBLE` (`README.md` § Porting).
+
 ## The host's areas
 
 Six areas need what a port's compiler or target may not have; no file marks them, and
 `tests/run.sysl` runs them with every other, over the whole library. A port's runner whose compiler
-or target differs leaves them out (and `host/`):
+or target differs leaves them out (and `host/` and `linux/`):
 
 | Area | Needs |
 |---|---|

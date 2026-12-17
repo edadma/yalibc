@@ -1,6 +1,7 @@
 /* The characteristics of the floating types (C99 §5.2.4.2.2). float is IEEE binary32, and double and
    long double are both IEEE binary64 — binary32 too where double is, the DBL_ and LDBL_ values then
-   FLT_'s — as the compiler's predefined macros say; arithmetic rounds to
+   FLT_'s; long double binary128 where the port says so, README.md § Porting — as the compiler's
+   predefined macros say; arithmetic rounds to
    nearest, ties to even, in the type of its operands (FLT_EVAL_METHOD 0), and no other rounding mode
    is offered. */
 #ifndef _FLOAT_H

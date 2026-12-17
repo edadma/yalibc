@@ -5,16 +5,31 @@ and compiled again with __YALIBC_WIDE_BUILD defined,
    with an optional (n-char-sequence), or a decimal or 0x hexadecimal significand with an optional
    exponent. Its digits go to strtod's own core one at a time (__yalibc_fpdigit), so the value is
    rounded once and exactly as strtod rounds it — for a float, from the digits themselves. An item that
-   only begins a number ("-", ".", "0x", "1e+", "infin", "nan(a") is a matching failure. */
+   only begins a number ("-", ".", "0x", "1e+", "infin", "nan(a") is a matching failure. Where the
+   configuration header defines __YALIBC_LDBL_BINARY128, an L conversion's digits go to strtold's core
+   (__yalibc_fpdigitl, __ldbl.h) and its binary128 bits are stored. */
 #include <float.h>
 #include "__fp.h"
+#include "__ldbl.h"
 #include "__stdio.h"
 
-/* An L conversion stores a double's bits through its long double pointer, which is the value only
-   where long double has double's format and size. */
+/* Without the switch an L conversion stores a double's bits through its long double pointer, which is
+   the value only where long double has double's format and size. */
+#if !__YALIBC_LDBL_BINARY128
 _Static_assert(LDBL_MANT_DIG == DBL_MANT_DIG && LDBL_MAX_EXP == DBL_MAX_EXP && LDBL_MIN_EXP == DBL_MIN_EXP
                    && sizeof(long double) == sizeof(double),
-               "this port's long double is wider than double: the core's scanf does not yet convert a wider long double (L)");
+               "this port's long double is wider than double: where it is binary128, define __YALIBC_LDBL_BINARY128 in the configuration header; the core's scanf converts no other wider long double (L)");
+#endif
+
+/* The number's core: strtold's for an L conversion (ldbl) where long double is binary128, else
+   strtod's. */
+#if __YALIBC_LDBL_BINARY128
+#define BEGIN(hex) (ldbl ? __yalibc_fpbeginl(hex) : __yalibc_fpbegin(hex))
+#define DIGIT(c) (ldbl ? __yalibc_fpdigitl(c) : __yalibc_fpdigit(c))
+#else
+#define BEGIN(hex) __yalibc_fpbegin(hex)
+#define DIGIT(c) __yalibc_fpdigit(c)
+#endif
 
 /* Whether the next characters of in are the rest of the lowercase word w, in either case; the first
    that is not stays unread. */
@@ -36,6 +51,9 @@ int __YALIBC_SCAN_FLOAT(__YALIBC_SCAN *in, int mod, void *p)
     long k = 0;
     int single = !mod || sizeof(double) == 4;
     int neg = 0, any = 0, hex = 0, eneg = 0, kind = 0, c = __YALIBC_SCAN_GET(in);
+#if __YALIBC_LDBL_BINARY128
+    int ldbl = mod == 'L';
+#endif
 
     if (c == '+' || c == '-') {
         neg = c == '-';
@@ -75,8 +93,8 @@ int __YALIBC_SCAN_FLOAT(__YALIBC_SCAN *in, int mod, void *p)
                 c = __YALIBC_SCAN_GET(in);
             }
         }
-        __yalibc_fpbegin(hex);
-        for (; __yalibc_fpdigit(c); c = __YALIBC_SCAN_GET(in))
+        BEGIN(hex);
+        for (; DIGIT(c); c = __YALIBC_SCAN_GET(in))
             any |= c != '.';
         if (!any) {
             __YALIBC_SCAN_UNGET(in, c);
@@ -99,6 +117,15 @@ int __YALIBC_SCAN_FLOAT(__YALIBC_SCAN *in, int mod, void *p)
         }
         __YALIBC_SCAN_UNGET(in, c);
     }
+#if __YALIBC_LDBL_BINARY128
+    if (p && ldbl) {
+        union __yalibc_ldbits q;
+
+        q.u = kind ? __yalibc_fpspeciall(kind, neg, 0) : __yalibc_fpendl(eneg ? -k : k, neg, 0);
+        *(long double *)p = q.q;
+        return 1;
+    }
+#endif
     if (p) {
         v = kind ? __yalibc_fpspecial(kind, neg, single) : __yalibc_fpend(eneg ? -k : k, neg, single);
         if (single)

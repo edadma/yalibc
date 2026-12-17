@@ -2,11 +2,14 @@
 # `<preset>[,<preset>...] <member> <reason>`. The runner refuses a line naming no preset of presets/
 # or giving no reason, and fails an entry whose member compiles or is no member of the preset's build.
 #
-# x86_64-linux and i386-linux have the x87's 80-bit long double and aarch64-linux binary128, so each
-# `long double` member of the core stops with the static assertion README.md § Porting describes. A
-# port for such a target supplies its own member for each name the core cannot build (`supplied`);
-# for four, a supplied member does not answer it, the core having no conversion or classification of
-# a wider long double (`unanswered`).
+# x86_64-linux and i386-linux have the x87's 80-bit long double and aarch64-linux binary128, none of
+# them with a configuration header, so each `long double` member of the core stops with the static
+# assertion README.md § Porting describes. A port for such a target supplies its own member for each
+# name the core cannot build (`supplied`), or where long double is binary128 defines
+# __YALIBC_LDBL_BINARY128, and __YALIBC_LDBL_MATH_DOUBLE with it, as aarch64-none-elf's configuration
+# header does, which answers them all; without the switch a supplied member does not answer
+# strtold's, wcstold's, the classification's and printf's and scanf's L, the core having no other
+# conversion or classification of a wider long double, and strtold and wcstold stop too (`switch`).
 x86_64-linux,aarch64-linux,i386-linux cabsl.c supplied: long double is wider than double
 x86_64-linux,aarch64-linux,i386-linux cacoshl.c supplied: long double is wider than double
 x86_64-linux,aarch64-linux,i386-linux cacosl.c supplied: long double is wider than double
@@ -88,9 +91,9 @@ x86_64-linux,aarch64-linux,i386-linux tanhl.c supplied: long double is wider tha
 x86_64-linux,aarch64-linux,i386-linux tanl.c supplied: long double is wider than double
 x86_64-linux,aarch64-linux,i386-linux tgammal.c supplied: long double is wider than double
 x86_64-linux,aarch64-linux,i386-linux truncl.c supplied: long double is wider than double
-x86_64-linux,aarch64-linux,i386-linux strtold.c supplied: long double is wider than double
-x86_64-linux,aarch64-linux,i386-linux wcstold.c supplied: long double is wider than double
-x86_64-linux,aarch64-linux,i386-linux __yalibc_fpclassify.c unanswered: no classification of a wider long double
-x86_64-linux,aarch64-linux,i386-linux __yalibc_format_float.c unanswered: printf converts no wider long double (L)
-x86_64-linux,aarch64-linux,i386-linux __yalibc_scan_float.c unanswered: scanf converts no wider long double (L)
-x86_64-linux,aarch64-linux,i386-linux __yalibc_wscan_float.c unanswered: wscanf converts no wider long double (L)
+x86_64-linux,aarch64-linux,i386-linux strtold.c switch: long double is wider than double, and __YALIBC_LDBL_BINARY128 is not defined
+x86_64-linux,aarch64-linux,i386-linux wcstold.c switch: long double is wider than double, and __YALIBC_LDBL_BINARY128 is not defined
+x86_64-linux,aarch64-linux,i386-linux __yalibc_fpclassify.c switch: no classification of a wider long double without __YALIBC_LDBL_BINARY128
+x86_64-linux,aarch64-linux,i386-linux __yalibc_format_float.c switch: printf converts no wider long double (L) without __YALIBC_LDBL_BINARY128
+x86_64-linux,aarch64-linux,i386-linux __yalibc_scan_float.c switch: scanf converts no wider long double (L) without __YALIBC_LDBL_BINARY128
+x86_64-linux,aarch64-linux,i386-linux __yalibc_wscan_float.c switch: wscanf converts no wider long double (L) without __YALIBC_LDBL_BINARY128

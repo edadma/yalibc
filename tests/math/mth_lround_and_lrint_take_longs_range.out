@@ -1,0 +1,12 @@
+lround half ok
+lround least ok
+lround past ok
+lrint half ok
+lrint least ok
+lrint past ok
+lroundf half ok
+lroundf least ok
+lroundf past ok
+lrintf half ok
+lrintf least ok
+lrintf past ok
