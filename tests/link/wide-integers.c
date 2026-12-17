@@ -1,12 +1,14 @@
-/* swprintf and swscanf with integer conversions alone, in a program whose hooks are a port's: the two
+/* swprintf and swscanf with integer conversions alone, in a program whose hooks are a port's: those
    below stand where a port with weak imports leaves them when no unit of the program prints or reads
-   a floating value (README.md, Porting), null. Nothing but the core's own hooks may refer to those
-   conversions: wide-integers.links names what the program must not link. */
+   a floating value (README.md, Porting), null; the long double one is the core's only where long
+   double is binary128. Nothing but the core's own hooks may refer to those conversions:
+   wide-integers.links names what the program must not link. */
 #include <stdio.h>
 #include <wchar.h>
 
 void *const __yalibc_float_hook = 0;
 void *const __yalibc_wscan_hook = 0;
+void *const __yalibc_floatl_hook = 0;
 
 int main(void) {
     wchar_t line[16];
