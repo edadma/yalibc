@@ -291,12 +291,14 @@ filled(name: string, template: string, values: Buf[(string, string)], source: st
     Ok(out + rest)
 end filled
 
-// yalibc's headers and the port's under `tmp`/include, each template filled from `values`, read from
-// the file `source`; the directory, or what is wrong.
-install_headers(tmp: string, values: Buf[(string, string)], source: string) -> Result[string, string]
+// yalibc's headers and the port's under `tmp`/include, then those of `extra` where it is a directory,
+// each template filled from `values`, read from the file `source`; the directory, or what is wrong.
+install_headers(tmp: string, values: Buf[(string, string)], source: string, extra: string = "") -> Result[string, string]
     val inc = s"${tmp}/include"
 
-    for from in ["include", s"${PORT}/include"]
+    for from in ["include", s"${PORT}/include", extra]
+        if from == extra && !is_dir(from) then continue
+
         for f in files_beneath(from)
             val p = s"${inc}/${f}"
 
@@ -810,8 +812,8 @@ build(tmp: string, root: string) -> Result[Built, string]
     Ok(Built(tools, tmp, inc, services, libraries, held, undefined(probe, "__CHAR_UNSIGNED__"), wide_wchar()?, root))
 
 // The directory of the presets, the values of each common target's ABI, each file named for its
-// target; and the list of the members a preset's check is expected to fail for, one a line as
-// `<preset>[,<preset>...] <member> <reason>`.
+// target, with `include/`, the configuration headers a preset may name; and the list of the members a
+// preset's check is expected to fail for, one a line as `<preset>[,<preset>...] <member> <reason>`.
 val PRESETS = "presets"
 val PRESET_FAILURES = "tests/host/preset-failures"
 
@@ -855,7 +857,7 @@ preset_failures() -> Result[Buf[(string, string, string)], string]
         val why = after[w[1].len..].trim()
 
         for p in w[0].split(",")
-            if !exists(s"${PRESETS}/${p}") || p.len == 0 then wrong = wrong + s"${PRESET_FAILURES}:${n}: '${p}' is no preset of ${PRESETS}/\n"
+            if !exists(s"${PRESETS}/${p}") || is_dir(s"${PRESETS}/${p}") || p.len == 0 then wrong = wrong + s"${PRESET_FAILURES}:${n}: '${p}' is no preset of ${PRESETS}/\n"
             else listed.push((p, w[1], why))
 
     if wrong.len > 0 then return Err(wrong.trim())
@@ -870,7 +872,8 @@ first_lines(text: string, n: usize) -> string
     b.join("\n")
 
 // The preset `name` checked: its values over the port's (a value the preset does not give, such as
-// the configuration header or BUFSIZ, is the port's), the headers filled from them under `tmp`, and
+// the configuration header or BUFSIZ, is the port's), the headers filled from them under `tmp` with
+// the presets' own configuration headers beside them, and
 // every member of the core checked, not compiled, for the target the preset is named for, as many at
 // once as the machine has processors. Prints the preset's line and each failure the list does not
 // expect, with the first lines the compiler said; answers the failures, or what is wrong.
@@ -881,7 +884,7 @@ check_preset(tools: Buf[(string, string)], tmp: string, m: Manifest, name: strin
 
     for kv in settings(source)? do values.push(kv)
 
-    val inc = install_headers(s"${tmp}/preset-${name}", values, source)?
+    val inc = install_headers(s"${tmp}/preset-${name}", values, source, s"${PRESETS}/include")?
     var target: Buf[(string, Buf[string])] = buf()
 
     target.push(("target", one(name)))
@@ -967,7 +970,7 @@ check_presets(tools: Buf[(string, string)], tmp: string) -> Result[usize, string
     var failures: usize = 0
 
     for name in sorted_entries(PRESETS)
-        if !name.starts_with(".") then failures += check_preset(tools, tmp, m, name, listed)?
+        if !name.starts_with(".") && !is_dir(s"${PRESETS}/${name}") then failures += check_preset(tools, tmp, m, name, listed)?
     Ok(failures)
 
 // The programs of the suite, each `<area>/<name>`, whatever `YALIBC_TEST_ONLY` narrows the run to.
