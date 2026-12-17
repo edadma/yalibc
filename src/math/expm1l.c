@@ -19,7 +19,7 @@ long double expm1l(long double x)
         v.u = __yalibc_qcall(v.u, expm1);
     else {
         d = __yalibc_qexp(__yalibc_qdouble(v.u), 0, &n);
-        v.u = __yalibc_qscale(d, n);
+        v.u = __yalibc_qscale(d, n, 1);
     }
     return v.q;
 }

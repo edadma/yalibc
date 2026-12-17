@@ -29,7 +29,7 @@ long double atan2l(long double y, long double x)
         my = __yalibc_qsplit(a.u, &ey);
         mx = __yalibc_qsplit(b.u, &ex);
         if (ey - ex < -60 && mx > 0) {
-            a.u = __yalibc_qscale(my / mx, (long)ey - ex);
+            a.u = __yalibc_qscale(my / mx, (long)ey - ex, 1);
             return a.q;
         }
         if (__YALIBC_LTINY(a.u) || __YALIBC_LHUGE(a.u) || __YALIBC_LTINY(b.u) || __YALIBC_LHUGE(b.u)) {

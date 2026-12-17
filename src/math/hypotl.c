@@ -29,7 +29,7 @@ long double hypotl(long double x, long double y)
         mx = scalbn(mx, ex - k);
         my = scalbn(my, ey - k);
         errno = saved;
-        a.u = __yalibc_qscale(hypot(mx, my), k);
+        a.u = __yalibc_qscale(hypot(mx, my), k, 0);
         return a.q;
     }
     a.u = __yalibc_qcall2(a.u, b.u, hypot);

@@ -17,7 +17,7 @@ long double erfl(long double x)
     v.u = __yalibc_lbits(x);
     if (__YALIBC_LTINY(v.u) && (v.u & __YALIBC_LMAG)) {
         d = __yalibc_qsplit(v.u, &e);
-        v.u = __yalibc_qscale(d * TWO_OVER_SQRTPI, e);
+        v.u = __yalibc_qscale(d * TWO_OVER_SQRTPI, e, 1);
     } else
         v.u = __yalibc_qcall(v.u, erf);
     return v.q;

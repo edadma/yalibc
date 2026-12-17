@@ -110,7 +110,8 @@ __yalibc_u128 __yalibc_tinyl(__yalibc_u128 x);
    __YALIBC_LHUGE above it (infinities and NaNs included). A value rounds to double with errno left
    as it was (__yalibc_qdouble.c). Past that range a member reads a value as d · 2^e, d its
    significand rounded once to a double in [1, 2] (__yalibc_qsplit.c), and writes a result d · 2^n,
-   rounded once into binary128 with ERANGE as __yalibc_packl sets it (__yalibc_qscale.c); e^(hi + lo)
+   rounded once into binary128 with ERANGE as __yalibc_packl sets it, a tiny result always ERANGE where d
+   is an approximation (__yalibc_qscale.c); e^(hi + lo)
    is d · 2^n, d in [0.7, 1.5], hi held within ±20000 (__yalibc_qexp.c), and log(q · 2^k) of a
    positive finite q is a double (__yalibc_qlog.c). */
 #define __YALIBC_LNEAR 1000
@@ -120,7 +121,7 @@ __yalibc_u128 __yalibc_qcall(__yalibc_u128 x, double (*f)(double));
 __yalibc_u128 __yalibc_qcall2(__yalibc_u128 x, __yalibc_u128 y, double (*f)(double, double));
 double __yalibc_qdouble(__yalibc_u128 q);
 double __yalibc_qsplit(__yalibc_u128 q, int *e);
-__yalibc_u128 __yalibc_qscale(double d, long n);
+__yalibc_u128 __yalibc_qscale(double d, long n, int inexact);
 double __yalibc_qexp(double hi, double lo, int *n);
 double __yalibc_qlog(__yalibc_u128 q, int k);
 

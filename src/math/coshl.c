@@ -17,7 +17,7 @@ long double coshl(long double x)
         v.u = __yalibc_qcall(v.u, cosh);
     else {
         d = __yalibc_qexp(__yalibc_qdouble(v.u & __YALIBC_LMAG), 0, &n);
-        v.u = __yalibc_qscale(d, n - 1L);
+        v.u = __yalibc_qscale(d, n - 1L, 1);
     }
     return v.q;
 }

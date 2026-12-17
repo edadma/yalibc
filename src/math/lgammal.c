@@ -29,7 +29,7 @@ long double lgammal(long double x)
         } else {
             d.d = __yalibc_qlog(v.u, 0) - 1;
             m = __yalibc_qsplit(v.u, &e);
-            v.u = __yalibc_qscale(m * d.d, e);
+            v.u = __yalibc_qscale(m * d.d, e, 1);
         }
     } else
         v.u = __yalibc_qcall(v.u, lgamma);

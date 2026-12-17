@@ -16,7 +16,7 @@ long double cbrtl(long double x)
     if ((__YALIBC_LTINY(v.u) || __YALIBC_LHUGE(v.u)) && (v.u & __YALIBC_LMAG) && __YALIBC_LFIELD(v.u) < __YALIBC_LEXPMAX) {
         d = __yalibc_qsplit(v.u, &e);
         q = (e < 0 ? e - 2 : e) / 3;
-        v.u = __yalibc_qscale(cbrt(d * (double)(1 << (e - 3 * q))), q);
+        v.u = __yalibc_qscale(cbrt(d * (double)(1 << (e - 3 * q))), q, 0);
     } else
         v.u = __yalibc_qcall(v.u, cbrt);
     return v.q;

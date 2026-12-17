@@ -41,7 +41,7 @@ static long nearest(double t)
 }
 
 /* x^y for the bits x of a positive finite x and a finite y, past double's range, errno saved as it
-   was before. */
+   was before; the result is exact only for a normal power of two x and an integral e · y. */
 static __yalibc_u128 wide(__yalibc_u128 x, double y, int saved)
 {
     double m, p, perr, u, s, t;
@@ -55,23 +55,24 @@ static __yalibc_u128 wide(__yalibc_u128 x, double y, int saved)
     }
     errno = saved;
     if (e && !(y <= 0x1p20 && y >= -0x1p20))
-        return __yalibc_qscale(1.0, (e > 0) == (y > 0) ? 40000 : -40000);
+        return __yalibc_qscale(1.0, (e > 0) == (y > 0) ? 40000 : -40000, 1);
     p = e * y;
     perr = fma((double)e, y, -p);
     u = pow(m, y);
     if (u < 0x1p1000 && u > 0x1p-1000) {
         n = nearest(p);
-        u *= exp2((p - (double)n) + perr);
+        t = (p - (double)n) + perr;
+        u *= exp2(t);
         errno = saved;
-        return __yalibc_qscale(u, n);
+        return __yalibc_qscale(u, n, (x & __YALIBC_LFRACMASK) || t != 0);
     }
     s = y * log2(m);
     t = p + s;
     errno = saved;
     if (!(t <= 40000 && t >= -40000))
-        return __yalibc_qscale(1.0, t > 0 ? 40000 : -40000);
+        return __yalibc_qscale(1.0, t > 0 ? 40000 : -40000, 1);
     n = nearest(t);
-    return __yalibc_qscale(exp2(((p - (double)n) + s) + perr), n);
+    return __yalibc_qscale(exp2(((p - (double)n) + s) + perr), n, 1);
 }
 
 long double powl(long double x, long double y)

@@ -23,7 +23,7 @@ long double exp2l(long double x)
         else if (!(d >= -40000))
             d = -40000;
         k = (long)(d + (d < 0 ? -0.5 : 0.5));
-        v.u = __yalibc_qscale(exp2(d - (double)k), k);
+        v.u = __yalibc_qscale(exp2(d - (double)k), k, d != (double)k);
     }
     return v.q;
 }

@@ -30,7 +30,7 @@ long double erfcl(long double x)
         z = 0.5 / p;
         s = 1 - z * (1 - 3 * z * (1 - 5 * z * (1 - 7 * z * (1 - 9 * z * (1 - 11 * z * (1 - 13 * z))))));
         p = __yalibc_qexp(-p, -fma(d, d, -p), &n);
-        v.u = __yalibc_qscale(p * s * INV_SQRTPI / d, n);
+        v.u = __yalibc_qscale(p * s * INV_SQRTPI / d, n, 1);
     } else
         v.u = __yalibc_qcall(v.u, erfc);
     return v.q;

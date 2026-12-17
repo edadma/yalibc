@@ -40,7 +40,7 @@ long double complex csqrtl(long double complex z)
         errno = saved;
         w.z = csqrt(w.z);
         for (i = 0; i < 2; i++)
-            c.u[i] = __yalibc_qscale(w.d[i], k / 2);
+            c.u[i] = __yalibc_qscale(w.d[i], k / 2, 0);
         return c.z;
     }
     return __yalibc_ccall(z, csqrt);

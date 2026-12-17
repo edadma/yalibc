@@ -21,7 +21,7 @@ long double tgammal(long double x)
     field = __YALIBC_LFIELD(v.u);
     if (__YALIBC_LTINY(v.u) && (v.u & __YALIBC_LMAG)) {
         d = __yalibc_qsplit(v.u, &e);
-        v.u = __yalibc_qscale(1 / d, -(long)e);
+        v.u = __yalibc_qscale(1 / d, -(long)e, 1);
         return v.q;
     }
     d = __yalibc_qdouble(v.u);
@@ -44,7 +44,7 @@ long double tgammal(long double x)
         l = lgamma(d);
         signgam = s;
         l = __yalibc_qexp(l, 0, &n);
-        v.u = __yalibc_qscale(neg ? -l : l, n);
+        v.u = __yalibc_qscale(neg ? -l : l, n, 1);
         return v.q;
     }
     v.u = __yalibc_qcall(v.u, tgamma);

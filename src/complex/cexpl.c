@@ -19,8 +19,8 @@ long double complex cexpl(long double complex z)
         && __YALIBC_LFIELD(c.u[1]) < __YALIBC_LEXPMAX) {
         d = __yalibc_qexp(__yalibc_qdouble(c.u[0]), 0, &n);
         y = __yalibc_qdouble(c.u[1]);
-        c.u[0] = __yalibc_qscale(d * cos(y), n);
-        c.u[1] = __yalibc_qscale(d * sin(y), n);
+        c.u[0] = __yalibc_qscale(d * cos(y), n, 1);
+        c.u[1] = __yalibc_qscale(d * sin(y), n, 1);
         return c.z;
     }
     return __yalibc_ccall(z, cexp);
