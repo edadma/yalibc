@@ -1,0 +1,50 @@
+# The toolchain tests/run.sysl builds and links with for aarch64 Linux, a file of the kind
+# tests/host/toolchain describes: Homebrew's clang cross-compiling from the host (--target), lld
+# linking each program statically with no C library of the system's and no runtime of the compiler's
+# (-nostdlib), and the `run` command executing it in a container. Named by YALIBC_TEST_TOOLCHAIN with
+# YALIBC_TEST_PORT=tests/linux/port and YALIBC_TEST_SKIP=tests/linux/skip (tests/README.md § Running
+# the suite on aarch64 Linux).
+#
+# No `targets` and no `preset`: the va_list and preset checks compile for targets of their own, which
+# the host's run already does.
+
+# Prints the macros the compiler predefines, as `#define NAME value` lines: the runner reads
+# __CHAR_UNSIGNED__, __LDBL_MANT_DIG__ and the manifest's `unless` macros there.
+macros=/opt/homebrew/opt/llvm/bin/clang --target=aarch64-linux-gnu -dM -E -x c /dev/null
+
+# One member of the library, as tests/host/toolchain's `member`, for the target.
+member=/opt/homebrew/opt/llvm/bin/clang --target=aarch64-linux-gnu -std=c17 -nostdinc -fno-builtin -ffp-contract=off -O1 -Wall -Werror {extra} -isystem {include} {internal} {define} -c {source} -o {object}
+internal=-I {dir}
+define=-D{name}=1
+
+# The objects {objects} to the archive {archive}, with an index of ELF's names.
+archive=/opt/homebrew/opt/llvm/bin/llvm-ar rcs {archive} {objects}
+
+# A program, {source}, compiled and linked statically to the executable {exe} with the library
+# {archive}, the services' object {services}, which holds the ELF entry `_start`, and {runtime}, the
+# words of YALIBC_TEST_RUNTIME: the compiler's runtime for aarch64 Linux (libgcc.a or
+# libclang_rt.builtins), which a program doing binary128 or complex arithmetic needs and which
+# Homebrew's LLVM does not ship.
+program=/opt/homebrew/opt/llvm/bin/clang --target=aarch64-linux-gnu -std=c17 -nostdinc -fno-builtin -ffp-contract=off -O1 {extra} -isystem {include} {helpers} -fuse-ld=lld -nostdlib -static {source} {archive} {services} {runtime} -Wl,-e,_start {map} -o {exe}
+helper=-I {dir}
+
+# lld's link map, which names a loaded member as `<archive>(<object>):(<section>)`.
+map=-Wl,-Map,{file}
+loaded=({object})
+
+# Every external name of every member of {archive}, as POSIX's `nm -A -P` writes it; ELF's names are
+# the C names.
+symbols=/opt/homebrew/opt/llvm/bin/llvm-nm -A -P -g {archive}
+symbol={name}
+
+# The services, {source}, compiled with no header of any C library's to the object {out}, named
+# `services_file` in the build directory.
+services=/opt/homebrew/opt/llvm/bin/clang --target=aarch64-linux-gnu -std=c17 -nostdinc -ffreestanding -Wall -Werror -O1 -c {source} -o {out}
+services_file=yalibc_host_sys.o
+
+# The command that runs the program {exe} in place of running it directly: tests/linux/exec.sh runs it
+# in the container `yalibc-aarch64`, with stdin, stdout, stderr and the YALIBC_TEST_ variables passed
+# through. {merged} is `merged`'s words for a program whose stdout and stderr are compared together,
+# and no words for any other.
+run=tests/linux/exec.sh {merged} {exe}
+merged=-m

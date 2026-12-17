@@ -52,5 +52,13 @@ loaded=({object})
 symbols=nm -A -P -g {archive}
 symbol=_{name}
 
-# The host's services, {source}, compiled against the host's own headers to the dynamic library {out}.
+# The host's services, {source}, compiled against the host's own headers to the dynamic library {out},
+# the file `services_file` names in the build directory (this one where there is no setting).
 services=clang -std=c17 -Wall -Werror -O1 -dynamiclib -install_name {out} {source} -o {out}
+services_file=libyalibc_host_sys.dylib
+
+# No `run`: the runner runs each program itself. A toolchain whose programs run elsewhere names the
+# command that runs the program {exe} there (tests/linux/toolchain), {merged} being `merged`'s words
+# for a program whose stdout and stderr are compared together. The command is given the runner's
+# environment but its YALIBC_TEST_ variables, and the program's beside them, which it passes to the
+# program and nothing else; it answers the program's exit status, or ends by the signal that ended it.
