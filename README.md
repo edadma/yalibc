@@ -1,7 +1,7 @@
 # yalibc
 
 **yalibc** is a small C library, a C99 core with C17's headers — `string.h`, `ctype.h`, `stdlib.h` (with C11's `aligned_alloc`, `quick_exit` and `at_quick_exit`), `inttypes.h`, `stdio.h` (streams,
-files, temporary files and the `printf` and `scanf` families with exact floating conversions), `math.h` (the exact functions and
+files, temporary files and the `printf` and `scanf` families with exact floating conversions, a binary128 `long double`'s too where the port turns it on, § Porting), `math.h` (the exact functions and
 the transcendental ones, each within 1 ulp, the float forms in float arithmetic of their own), `setjmp.h`, `assert.h`, `signal.h`, `locale.h` (the "C" locale), `time.h` (UTC, with a 64-bit `time_t`), `wchar.h` (its wide input and output and the wprintf and wscanf families among it) and `wctype.h` (UTF-8 multibyte characters, ASCII classified: where the port's `wchar_t` is of 16 bits, those of the Basic Multilingual Plane, at most three bytes, `MB_LEN_MAX` and `MB_CUR_MAX` 3; where it is wider — `WCHAR_MAX` above `0xFFFF`, read at compile time from the port's value — every character up to U+10FFFF, at most four bytes, the two limits 4; `WEOF` is `0xFFFF`, a noncharacter, at either width), C11's `uchar.h` (UTF-16 and UTF-32 over the same UTF-8 and the same characters: surrogate pairs and a `char32_t` past U+FFFF convert where `wchar_t` is wider than 16 bits and are encoding errors where it is not) and the freestanding headers, C11's `stdalign.h` and `stdnoreturn.h` among them, C11's `threads.h` (one thread: a second cannot be started, and the mutexes, condition variables, `call_once` and thread-specific storage serve the one there is), C17's `fenv.h` (one rounding direction and no exception flag, § fenv.h), `tgmath.h` (generic selections alone, § tgmath.h),
 with POSIX.1-2024's functions that need no system — `strings.h`, `endian.h`, `arpa/inet.h` with
 `netinet/in.h`, `sys/socket.h`, `netdb.h` and `net/if.h` (every interface, answering as a system
@@ -491,13 +491,17 @@ file's formats and the steps of a build, for a build tool of any kind. A port su
 
 **`presets/` holds a starting point for the values**, one file for each common target shape, named for
 the clang target whose ABI it copies: `msp430-none-elf` (int 16 bits, long 32, pointers 16),
-`armv7-none-eabi` and `i386-linux` (ILP32), and `x86_64-linux` and `aarch64-linux` (LP64), each with
-that target's plain `char` and `wchar_t` signedness and limits. A preset gives what the ABI fixes; a
-port adds `CONFIG_HEADER`, `BUFSIZ`, `FOPEN_MAX` and `FILENAME_MAX`. `tests/run.sysl` checks every
-member of the core against each preset for its target (`tests/README.md` § Running the suite);
-on `x86_64-linux`, `i386-linux` and `aarch64-linux`, whose `long double` is wider, the 87 `long double`
-members stop with the assertion below and are listed in `tests/host/preset-failures`. Big-endian
-targets have no preset: the math core indexes a float's bytes least significant first.
+`armv7-none-eabi` and `i386-linux` (ILP32), and `x86_64-linux`, `aarch64-linux` and `aarch64-none-elf`
+(LP64), each with that target's plain `char` and `wchar_t` signedness and limits. A preset gives what
+the ABI fixes; a port adds `CONFIG_HEADER`, `BUFSIZ`, `FOPEN_MAX` and `FILENAME_MAX` — but for
+`aarch64-none-elf`, which names `presets/include/yalibc_ldbl128.h`, a configuration header that turns
+the binary128 `long double` on (below), so that the check compiles the core as such a port does.
+`tests/run.sysl` checks every member of the core against each preset for its target
+(`tests/README.md` § Running the suite); on `x86_64-linux`, `i386-linux` and `aarch64-linux`, whose
+`long double` is wider, the 87 `long double` members stop with the assertion below, and on
+`aarch64-none-elf` the 81 the switch does not answer; each is listed in
+`tests/host/preset-failures`. Big-endian targets have no preset: the math core indexes a float's
+bytes least significant first.
 
 The core takes `long double` to have `double`'s format (`float.h`'s `LDBL_` values are its `DBL_`
 ones), so a port writes none of the functions that are another under a second name: each is a member
@@ -506,12 +510,39 @@ calls. Nothing of this is taken silently: where the compiler's `long double` has
 significand and exponent range, each of those members fails to compile, with a static assertion
 naming the cure. **A port whose `long double` is wider supplies its own member for every `long
 double` name it builds** — `math.h`'s `l` functions, `nexttoward` and `nexttowardf`, `complex.h`'s
-`l` functions, `strtold` and `wcstold` — and the core's of that name is then never compiled. **The
-core does not yet convert a wider `long double`** in `printf`'s and `scanf`'s `L` conversions
-(`__yalibc_format_float`, `__yalibc_scan_float`) nor classify one (`fpclassify` and the macros made
-of it, through `__yalibc_fpclassify`): those three stop the build with an assertion saying so, and
-supplying a member does not answer it. `float.h`'s `LDBL_` values are the compiler's own and need
+`l` functions, and `strtold` and `wcstold` but where the switch below answers them — and the core's
+of that name is then never compiled. `float.h`'s `LDBL_` values are the compiler's own and need
 nothing.
+
+**Where `long double` is IEEE binary128** (aarch64 and riscv64, whose compilers have no 64-bit
+`long double` to offer), the port's configuration header defines **`__YALIBC_LDBL_BINARY128`** as 1,
+and the core converts and classifies the wider type itself; the switch is off by default, and a port
+without it builds exactly as before. The format is checked against the compiler's (`LDBL_MANT_DIG`
+113, `LDBL_MAX_EXP` 16384, `LDBL_MIN_EXP` −16381, a binary64 `double`, `unsigned __int128`) by static
+assertions, so the switch and the compiler cannot disagree. Every member it builds reads and writes
+a `long double` as its bits in an `unsigned __int128` (`src/internal/__ldbl.h`, whose table of the
+format — fraction bits, a stored or hidden leading bit, the exponent's width and bias — the members
+read) and none computes with one or converts one to or from `double`, so nothing calls the
+compiler's soft-float routines; where the switch is off each of them compiles to nothing, so a
+target without `__int128` never meets one. With it: `printf`'s `L` conversions are exact, the
+double formatter's algorithm over the 113-bit significand (`__yalibc_format_floatl`, the source built
+a second time, § The manifest), rounded once, ties to even, `%La` writing 28 hexadecimal digits
+from the bits; it is reached through **`__yalibc_floatl_hook`** as the double formatter is through
+`__yalibc_float_hook` (below), and its 11,584-byte work area (`__yalibc_fpworkl`: up to 11,563
+significant digits, an integer part of up to 4,933) is apart from the double's 784, so a program
+whose port drops the hook prints no long double and links none of it; `strtold`, `wcstold` and
+`scanf`'s `L` conversions are exact and rounded once, through `strtod`'s reader built a second time
+(`__yalibc_strtodl`, its two big integers in the same area; the scanf family's floating conversions
+call it, so a program reading a floating value with them links it), with ERANGE as `strtod` sets it;
+`fpclassify`, `signbit` and the macros made of them pass a `long double` to `__yalibc_fpclassifyl`
+and `__yalibc_signbitl`, and `isunordered` and `islessgreater` compare one's bits; `HUGE_VALL` is the
+binary128 infinity. `__yalibc_qtod` and `__yalibc_dtoq` convert between the binary128's bits and a
+double's, rounded once and exactly. The switch does not answer `math.h`'s and `complex.h`'s `l`
+functions, `nexttoward` and `nexttowardf`, which such a port still supplies. Without the switch,
+where `long double` is wider, the core's `strtold` and `wcstold`, `printf`'s and `scanf`'s `L`
+conversions (`__yalibc_format_float`, `__yalibc_scan_float`) and the classification
+(`__yalibc_fpclassify`) stop the build with an assertion naming the switch, and supplying a member
+does not answer the last three; the x87's 80-bit `long double` has no switch yet.
 
 A port **may** supply its own member of the same name as one of these, which then takes the core's
 place:
@@ -525,7 +556,10 @@ place:
   `double` name the port gave to the float function.
 - **`__yalibc_float_hook`**: the core's refers to the floating formatter, so any program using printf
   links it; with weak imports, and a compiler that imports `__yalibc_format_float` into a unit that may
-  print a floating value, a program printing only integers links none of it.
+  print a floating value, a program printing only integers links none of it. **`__yalibc_floatl_hook`**
+  is the same for a binary128 `long double`'s `L` conversions (`__yalibc_format_floatl`), where the
+  switch is on: imported only into a unit that may print a `long double`, it leaves the formatter and
+  its work area out of every other program.
 - **`__yalibc_scan_hook`**: the same for the scanf family's floating conversions, `__yalibc_scan_float`,
   which a compiler imports into a unit that may read a floating value; **`__yalibc_wscan_hook`** for the
   wscanf family's, `__yalibc_wscan_float`.
@@ -727,7 +761,9 @@ being paged. The `aio` functions do the operation before they return, as `pread`
 `src/stdio/__format.c`, `__yalibc_scan.c` and `__yalibc_scan_float.c` and `src/time/strftime.c` are each
 **built twice**: as they stand, the narrow functions, and with `__YALIBC_WIDE_BUILD` defined, the wide
 ones (`__yalibc_wformat`, `__yalibc_wscan`, `__yalibc_wscan_float`, `wcsftime`), each a member of its own
-(`src/manifest`'s `twice` lines). The
+(`src/manifest`'s `twice` lines); `src/stdio/__yalibc_format_float.c` and `src/stdlib/__yalibc_strtod.c`
+are built a second time with `__YALIBC_LDBL_BUILD` defined, the binary128 `long double`'s
+`__yalibc_format_floatl` and `__yalibc_strtodl`, which are nothing where the switch is off. The
 `portable` build is the library with none of the optional ones — the core's own C in their place — and
 printf's and strtod's hardest programs, and the port's inner loops, name it in a `.build` file and are
 held to the same output over it (`tests/README.md`).
