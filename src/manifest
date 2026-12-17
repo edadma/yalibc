@@ -16,6 +16,7 @@ twice src/stdio/__yalibc_scan.c __yalibc_wscan.c __YALIBC_WIDE_BUILD
 twice src/stdio/__yalibc_scan_float.c __yalibc_wscan_float.c __YALIBC_WIDE_BUILD
 twice src/time/strftime.c wcsftime.c __YALIBC_WIDE_BUILD
 twice src/stdio/__yalibc_format_float.c __yalibc_format_floatl.c __YALIBC_LDBL_BUILD
+twice src/stdlib/__yalibc_strtod.c __yalibc_strtodl.c __YALIBC_LDBL_BUILD
 
 # A directory built only by a compiler that does not define the macro.
 unless __STDC_NO_COMPLEX__ src/complex
