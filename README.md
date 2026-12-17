@@ -2,7 +2,7 @@
 
 **yalibc** is a small C library, a C99 core with C17's headers — `string.h`, `ctype.h`, `stdlib.h` (with C11's `aligned_alloc`, `quick_exit` and `at_quick_exit`), `inttypes.h`, `stdio.h` (streams,
 files, temporary files and the `printf` and `scanf` families with exact floating conversions, a binary128 `long double`'s too where the port turns it on, § Porting), `math.h` (the exact functions and
-the transcendental ones, each within 1 ulp, the float forms in float arithmetic of their own), `setjmp.h`, `assert.h`, `signal.h`, `locale.h` (the "C" locale), `time.h` (UTC, with a 64-bit `time_t`), `wchar.h` (its wide input and output and the wprintf and wscanf families among it) and `wctype.h` (UTF-8 multibyte characters, ASCII classified: where the port's `wchar_t` is of 16 bits, those of the Basic Multilingual Plane, at most three bytes, `MB_LEN_MAX` and `MB_CUR_MAX` 3; where it is wider — `WCHAR_MAX` above `0xFFFF`, read at compile time from the port's value — every character up to U+10FFFF, at most four bytes, the two limits 4; `WEOF` is `0xFFFF`, a noncharacter, at either width), C11's `uchar.h` (UTF-16 and UTF-32 over the same UTF-8 and the same characters: surrogate pairs and a `char32_t` past U+FFFF convert where `wchar_t` is wider than 16 bits and are encoding errors where it is not) and the freestanding headers, C11's `stdalign.h` and `stdnoreturn.h` among them, C11's `threads.h` (one thread: a second cannot be started, and the mutexes, condition variables, `call_once` and thread-specific storage serve the one there is), C17's `fenv.h` (one rounding direction and no exception flag, § fenv.h), `tgmath.h` (generic selections alone, § tgmath.h),
+the transcendental ones, each within 1 ulp, the float forms in float arithmetic of their own, a binary128 `long double`'s exact ones on its bits and its transcendental ones through `double` where the port turns them on), `setjmp.h`, `assert.h`, `signal.h`, `locale.h` (the "C" locale), `time.h` (UTC, with a 64-bit `time_t`), `wchar.h` (its wide input and output and the wprintf and wscanf families among it) and `wctype.h` (UTF-8 multibyte characters, ASCII classified: where the port's `wchar_t` is of 16 bits, those of the Basic Multilingual Plane, at most three bytes, `MB_LEN_MAX` and `MB_CUR_MAX` 3; where it is wider — `WCHAR_MAX` above `0xFFFF`, read at compile time from the port's value — every character up to U+10FFFF, at most four bytes, the two limits 4; `WEOF` is `0xFFFF`, a noncharacter, at either width), C11's `uchar.h` (UTF-16 and UTF-32 over the same UTF-8 and the same characters: surrogate pairs and a `char32_t` past U+FFFF convert where `wchar_t` is wider than 16 bits and are encoding errors where it is not) and the freestanding headers, C11's `stdalign.h` and `stdnoreturn.h` among them, C11's `threads.h` (one thread: a second cannot be started, and the mutexes, condition variables, `call_once` and thread-specific storage serve the one there is), C17's `fenv.h` (one rounding direction and no exception flag, § fenv.h), `tgmath.h` (generic selections alone, § tgmath.h),
 with POSIX.1-2024's functions that need no system — `strings.h`, `endian.h`, `arpa/inet.h` with
 `netinet/in.h`, `sys/socket.h`, `netdb.h` and `net/if.h` (every interface, answering as a system
 with no network does: no socket can be made, `getaddrinfo` and `getnameinfo` translate numeric
@@ -153,7 +153,7 @@ without them.
 and each initializes an object of static storage duration), and `creal`, `cimag`, `conj`, `cproj`,
 `carg`, `cabs`, `cexp`, `clog`, `csqrt`, `cpow`, `ccosh`, `csinh`, `ctanh`, `ccos`, `csin`,
 `ctan`, `cacosh`, `casinh`, `catanh`, `cacos`, `casin` and `catan`, each with its `f` and `l` forms
-(`long double` is binary64, so each `l` function is its `double` one) — all 66 of §7.3, on the host. They are computed from yalibc's own `math.h`: `cabs` is `hypot`, `carg` is `atan2`,
+(where `long double` is binary64 each `l` function is its `double` one; binary128's, § Porting) — all 66 of §7.3, on the host. They are computed from yalibc's own `math.h`: `cabs` is `hypot`, `carg` is `atan2`,
 and the rest use `exp`, `log`, `log1p`, `sqrt`, `hypot`, `atan2`, `cos`, `sin`, `tan`, `cosh`,
 `sinh` and `tanh`, and `cpow`, `ccosh`, `csinh` and `ctanh` the pair kernels beneath them
 (`src/math/__math.h`). `ccos`, `csin` and `ctan` are `ccosh(iz)`, `−i csinh(iz)` and `−i ctanh(iz)`,
@@ -495,12 +495,12 @@ the clang target whose ABI it copies: `msp430-none-elf` (int 16 bits, long 32, p
 (LP64), each with that target's plain `char` and `wchar_t` signedness and limits. A preset gives what
 the ABI fixes; a port adds `CONFIG_HEADER`, `BUFSIZ`, `FOPEN_MAX` and `FILENAME_MAX` — but for
 `aarch64-none-elf`, which names `presets/include/yalibc_ldbl128.h`, a configuration header that turns
-the binary128 `long double` on (below), so that the check compiles the core as such a port does.
+the binary128 `long double` and its math through `double` on (below), so that the check compiles the
+core as such a port does.
 `tests/run.sysl` checks every member of the core against each preset for its target
 (`tests/README.md` § Running the suite); on `x86_64-linux`, `i386-linux` and `aarch64-linux`, whose
-`long double` is wider, the 87 `long double` members stop with the assertion below, and on
-`aarch64-none-elf` the 81 the switch does not answer; each is listed in
-`tests/host/preset-failures`. Big-endian targets have no preset: the math core indexes a float's
+`long double` is wider, the 87 `long double` members stop with the assertion below, each listed in
+`tests/host/preset-failures`; on `aarch64-none-elf` every member compiles. Big-endian targets have no preset: the math core indexes a float's
 bytes least significant first.
 
 The core takes `long double` to have `double`'s format (`float.h`'s `LDBL_` values are its `DBL_`
@@ -537,8 +537,32 @@ call it, so a program reading a floating value with them links it), with ERANGE 
 `fpclassify`, `signbit` and the macros made of them pass a `long double` to `__yalibc_fpclassifyl`
 and `__yalibc_signbitl`, and `isunordered` and `islessgreater` compare one's bits; `HUGE_VALL` is the
 binary128 infinity. `__yalibc_qtod` and `__yalibc_dtoq` convert between the binary128's bits and a
-double's, rounded once and exactly. The switch does not answer `math.h`'s and `complex.h`'s `l`
-functions, `nexttoward` and `nexttowardf`, which such a port still supplies. Without the switch,
+double's, rounded once and exactly. The switch answers **the exact `l` functions** on the bits too —
+`fabsl`, `copysignl`, `nanl`, `frexpl`, `ldexpl`, `scalbnl`, `scalblnl`, `logbl`, `ilogbl`, `modfl`,
+`truncl`, `floorl`, `ceill`, `roundl`, `rintl`, `nearbyintl`, `lroundl`, `llroundl`, `lrintl`,
+`llrintl`, `fmaxl`, `fminl`, `fdiml`, `fmodl`, `remainderl`, `remquol`, `nextafterl`,
+`nexttowardl`, `sqrtl` and `fmal`, `nexttoward` and `nexttowardf`, and `complex.h`'s `creall`,
+`cimagl`, `conjl` and `cprojl` — each with its `double` form's special values and errno: `fmodl`,
+`remainderl` and `remquol` exact by long division across the whole exponent range, `sqrtl` correctly
+rounded (the root bit by bit, the remainder a sticky bit), `fdiml`'s difference and `fmal`'s x·y + z
+each rounded once (the 226-bit product and the addend in 256 bits), `lroundl` and its fellows
+saturating with ERANGE at their own type's width. **The transcendental `l` functions** — the rest of
+`math.h`'s and of `complex.h`'s — are computed through `double` where the configuration header also
+defines **`__YALIBC_LDBL_MATH_DOUBLE`** as 1: each argument rounded once to `double` (errno left as
+it was), the `double` function called and its result converted exactly, so a result is as accurate
+as the `double` function on the rounded argument, about 2^-53 relatively and not binary128's
+2^-113. Past `double`'s range a member reads an argument as d · 2^e and scales its result once into
+binary128, a tiny result of an approximation always with ERANGE: `expl`, `exp2l`, `expm1l`, `sinhl`,
+`coshl`, `powl` and `cexpl` overflow and underflow where binary128 does, `logl`, `log2l`, `log10l`,
+`log1pl`, `asinhl`, `acoshl`, `lgammal` and `clogl` of any finite value are finite, the odd functions
+and `erfl` of a value below `double`'s range are that value to first order and `tgammal` its
+reciprocal, and `hypotl`, `atan2l`, `cbrtl`, `erfcl`, `cabsl`, `cargl` and `csqrtl` scale. What
+remains limited: `sinl`, `cosl` and `tanl` of a value past `DBL_MAX` are a NaN with EDOM (`double`'s
+answer at its infinity); `tgammal` from 171.5 is e^`lgamma`, to about 2^-30 relatively; `powl`
+loses relative accuracy as |y| grows past `double`'s range; the other complex `l` functions take
+each part rounded to `double`, a part beyond its range as the infinity or zero it rounds to. Where
+the first switch is on and this one is not, those members stop with the assertion below naming it,
+and a port supplies them. Without the switch,
 where `long double` is wider, the core's `strtold` and `wcstold`, `printf`'s and `scanf`'s `L`
 conversions (`__yalibc_format_float`, `__yalibc_scan_float`) and the classification
 (`__yalibc_fpclassify`) stop the build with an assertion naming the switch, and supplying a member
@@ -547,8 +571,8 @@ does not answer the last three; the x87's 80-bit `long double` has no switch yet
 A port **may** supply its own member of the same name as one of these, which then takes the core's
 place:
 
-- **The second names**: the `long double` forms of `math.h`'s functions (`sinl` is `sin`, and so each
-  of the 56), `strtold` and `wcstold` (`strtod`, `wcstod`), `nearbyint`, `nearbyintf` and `nearbyintl`
+- **The second names**: where `long double` is `double`'s format, the `long double` forms of
+  `math.h`'s functions (`sinl` is `sin`, and so each of the 56), `strtold` and `wcstold` (`strtod`, `wcstod`), `nearbyint`, `nearbyintf` and `nearbyintl`
   (`rint`, `rintf`, `rint`: there is no floating-point environment), `ldexp`, `ldexpf` and `ldexpl`
   (`scalbn`, `scalbnf`, `scalbn`: `FLT_RADIX` is 2) and `nexttoward` and `nexttowardl` (`nextafter`).
   The core's is a call; a port whose assembler can give one function two names supplies the name as

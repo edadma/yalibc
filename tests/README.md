@@ -100,7 +100,7 @@ the default (`strtod.sysl` and `printf_float.sysl` mark their hardest programs t
 | `gen/small.sysl` | `small/`, each program with a `.build` naming `math-small` |
 | `gen/complex.sysl` | `complex/`'s `cx_acc_` programs: each vector's exact result (binary floating point of 320 bits over `BigInt`), rounded to the type with what is left over, so each program measures its error and holds it to D11's bound (README.md § complex.h) |
 | `gen/bessel.sysl` | `bessel/` (the exact tier's vectors shared out over `bes_exact_j_`, `_y_` and `_n_` programs short enough for a slow target's runner, the small tier's `bes_small_` with a `.build` naming `math-small`, the float ones' `bes_float_`): each vector's exact value (fixed point of 720 bits over `BigInt`, by formulas that are not the library's), rounded to the type with what is left over, so each program measures its error and holds it to its bound (README.md § Bessel functions) |
-| `gen/ldbl128.sysl` | the binary128 `long double` programs, each with a `.ldbl128.out` alone: `printf_float/`'s `pfq_` (`%L` conversions), `strtod/`'s `stq_` (`strtold` and `wcstold`), `scanf/`'s `scq_` and `math/`'s `mth_ldbl128_` (classification): every value's exact digits and every string's exact value over `BigInt`, rounded to nearest with ties to even |
+| `gen/ldbl128.sysl` | the binary128 `long double` programs, each with a `.ldbl128.out` alone: `printf_float/`'s `pfq_` (`%L` conversions), `strtod/`'s `stq_` (`strtold` and `wcstold`), `scanf/`'s `scq_`, `math/`'s `mth_ldbl128_` (classification, the exact `l` functions and `nexttoward`, and the functions through `double` past its range) and `complex/`'s `cx_ldbl128_` (the parts): every value's exact digits, every string's exact value and every exact function's exact result over `BigInt`, rounded to nearest with ties to even; the functions through `double` against references exact there, or identities |
 | `gen/rand.sysl` | the `.out` of `stdlib/`'s `rand` and `srand` programs and `posix_stdlib/`'s `rand_r`, 48-bit generator and `random` programs (`random`'s sequence is not POSIX's to fix: it is computed there a second way, from the generator's description) |
 
 To regenerate, run the oracle from yalibc's root, `sysl run tests/gen/<oracle>.sysl`, and commit what
@@ -144,7 +144,7 @@ failures`, and exits 1 where any failed or the suite is refused.
 checks every member of the core against each preset of `presets/` (`README.md` § Porting): the
 headers filled from the preset's values over the port's, with the configuration headers of
 `presets/include/` beside them for a preset that names one (`aarch64-none-elf`'s turns the binary128
-`long double` on, so its check compiles that code), and each member compiled with
+`long double` and its math through `double` on, so its check compiles that code), and each member compiled with
 `-fsyntax-only` for the target the preset is named for (the toolchain's `preset` and
 `preset_macros`), as many at once as the machine has processors. It prints a line for each preset —
 `preset <name>: M members, F failed, E expected to fail (T ms)` — and each failure with the first
