@@ -554,8 +554,9 @@ as the `double` function on the rounded argument, about 2^-53 relatively and not
 2^-113. Past `double`'s range a member reads an argument as d · 2^e and scales its result once into
 binary128, a tiny result of an approximation always with ERANGE: `expl`, `exp2l`, `expm1l`, `sinhl`,
 `coshl`, `powl` and `cexpl` overflow and underflow where binary128 does, `logl`, `log2l`, `log10l`,
-`log1pl`, `asinhl`, `acoshl`, `lgammal` and `clogl` of any finite value are finite, the odd functions
-and `erfl` of a value below `double`'s range are that value to first order and `tgammal` its
+`log1pl`, `asinhl`, `acoshl`, `lgammal` and `clogl` of any finite value are finite, `sinl`, `tanl`,
+`asinl`, `atanl`, `sinhl`, `tanhl`, `asinhl`, `atanhl`, `expm1l` and `log1pl` of a value below
+`double`'s range are that value (ERANGE where it is subnormal), `erfl` its multiple and `tgammal` its
 reciprocal, and `hypotl`, `atan2l`, `cbrtl`, `erfcl`, `cabsl`, `cargl` and `csqrtl` scale. What
 remains limited: `sinl`, `cosl` and `tanl` of a value past `DBL_MAX` are a NaN with EDOM (`double`'s
 answer at its infinity); `tgammal` from 171.5 is e^`lgamma`, to about 2^-30 relatively; `powl`

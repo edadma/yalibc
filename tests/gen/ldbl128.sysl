@@ -3,14 +3,15 @@
 // (`mth_ldbl128_`) and `tests/complex/` (`cx_ldbl128_`), each with only a `.ldbl128.out`, what it
 // prints where long double is IEEE binary128 (`__YALIBC_LDBL_BINARY128` and
 // `__YALIBC_LDBL_MATH_DOUBLE`, README.md § Porting); a target whose long double is binary64 skips
-// them. Every expected line is computed here, not by yalibc and not by a host C library: a value is m
-// · 2^e from its bits, its decimal digits are the integer m · 5^-e (or m · 2^e) in sysl's BigInt, and
-// they are rounded to nearest with ties to even as C99 §7.19.6.1 places the rounding; a decimal or
-// hexadecimal string is the exact fraction it spells, divided out and rounded once to the nearest
-// binary128, ties to even; the exact math functions' results are exact rationals over BigInt rounded
-// the same way once, and the functions through double are held to references exact here or to
-// identities. Run it from yalibc's root: `sysl run tests/gen/ldbl128.sysl`
-// (`tests/README.md`).
+// them. It writes the `.ldbl128.out` of a few programs written by hand too, whose long double lines
+// differ there (§ the other programs' binary128 lines). Every expected line is computed here, not by
+// yalibc and not by a host C library: a value is m · 2^e from its bits, its decimal digits are the
+// integer m · 5^-e (or m · 2^e) in sysl's BigInt, and they are rounded to nearest with ties to even
+// as C99 §7.19.6.1 places the rounding; a decimal or hexadecimal string is the exact fraction it
+// spells, divided out and rounded once to the nearest binary128, ties to even; the exact math
+// functions' results are exact rationals over BigInt rounded the same way once, and the functions
+// through double are held to references exact here or to identities. Run it from yalibc's root:
+// `sysl run tests/gen/ldbl128.sysl` (`tests/README.md`).
 import sysl.buf.{Buf, buf}
 import sysl.fs.write_text
 import sysl.math.bigint.{BigInt, bit_length, cmp, div_rem, from_int, is_odd, isqrt, parse, pow, shl, shr, to_string}
@@ -1508,6 +1509,41 @@ cx_ldbl128_parts()
     expect(body + "    return 0;\n}\n", want)
 end cx_ldbl128_parts
 
+// -- the other programs' binary128 lines ----------------------------------------------------------
+
+// A program written by hand whose output differs where long double is binary128 has its
+// `.ldbl128.out` written here, `text` whole: its double and float lines as its `.out` has them, its
+// long double lines computed.
+expectation(path: string, text: string) = write_text(s"tests/${path}.ldbl128.out", text).unwrap()
+
+// The bytes of the bits b, least significant first, as `pm` prints them.
+bytes_of(b: u128) -> string
+    var s = ""
+
+    for i in 0..<16 do s = s + s"${int((b >> u128(8 * i)) & 0xFF)} "
+    s
+
+// The low 64 bits of b as `hexn(…, 16)` prints them, which a union of a long double and a uint64_t
+// reads.
+low_word(b: u128) -> string = f"${b & 0xFFFF_FFFF_FFFF_FFFF}%016x "
+
+other_programs()
+    val (sub, sub_range, sub_end) = strtold("  -0x1.8p-1074junk")
+
+    expectation("strtod/std_strtold_and_atof", low_word(sub) + (if sub_range then "1 " else "0 ") + s"${sub_end} \n" +
+        low_word(of("2.2250738585072011e-308")) + "3fb999999999999a 7ff0000000000000 0000000000000000 \n")
+    expectation("scanf/scn_floating_conversions_with_a_32_bit_double",
+        "8 154 153 153 153 153 153 185 63 \n" + bytes_of(of("-2.5")) + "\n0 0 0 0 0 0 240 255 \n156 117 0 136 60 228 55 126 \n0 ")
+    expectation("wchar/wide_wcstod_and_its_fellows",
+        "400A000000000000 4 0 3FE0000000000000 5 0 4008000000000000 7 0 BFD0000000000000 8 0 \n" +
+        "7FF0000000000000 3 0 FFF0000000000000 9 0 7FF0000000000000 3 0 7FF8000000000000 3 0 FFF8000000000000 11 0 7FF8000000000000 3 0 7FF8000000000000 3 0 \n" +
+        "3FB999999999999A 3 0 3FF8000000000000 3 0 0000000000000000 0 0 3FF8000000000000 3 0 0000000000000000 0 0 0000000000000000 1 0 \n" +
+        "7FF0000000000000 5 1 0000000000000000 6 1 0000000000000001 9 0 \n" + "3DCCCCCD 3 0 7F7FFFFF 14 0 7F800000 4 1 80000000 2 0 \n" +
+        f"${of("0.1")}%032X 3 \n")
+    expectation("c11/c11_float_h_new_macros", "9 17 36 1 1 1 .\n1.40129846e-45 4.9406564584124654e-324 " + format("", 0, 17, "g", least) +
+        "\n" + repeat("1 ", 11) + ".\n" + repeat("1 ", 18) + ".\n")
+end other_programs
+
 // -- the programs ---------------------------------------------------------------------------------
 
 pfq_conversions_flags_widths_and_precisions()
@@ -1560,3 +1596,4 @@ mth_ldbl128_through_double_range()
 test("math", "mth_ldbl128_through_double_range")
 cx_ldbl128_parts()
 test("complex", "cx_ldbl128_parts")
+other_programs()
